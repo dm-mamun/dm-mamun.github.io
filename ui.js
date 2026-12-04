@@ -1,4 +1,6 @@
-// ===== Shared page shell + per-page renderers =====
+// ===== Shared page shell + renderers =====
+// Every HTML-producing function here is pure, so tools/prerender.mjs can import this
+// file in Node and generate exactly the markup the browser would generate.
 import {
   defaults, ready, SEED, META, e, U, md, chips, card, detail, itemURL,
   swr, fetchMain, fetchList, getOne, send, initTheme, reveal
@@ -6,16 +8,17 @@ import {
 
 export const NAV = [["/", "Home"], ["/about/", "About"], ["/projects/", "Projects"], ["/research/", "Research"], ["/experience/", "Experience"], ["/blog/", "Blog"], ["/contact/", "Contact"]];
 export const MORE = [["/services/", "Services"], ["/certificates/", "Certificates"], ["/press/", "Media"], ["/gallery/", "Gallery"], ["/skills/", "Skills"], ["/achievements/", "Achievements"], ["/testimonials/", "Testimonials"]];
+export const NAME = "Md. Mamun Ahmed";
 const $ = id => document.getElementById(id);
 const arr = (d, k) => (d[k] || []).filter(Boolean);
-const NAME = "Md. Mamun Ahmed";
+const SOCIAL = [["github", "GitHub"], ["linkedin", "LinkedIn"], ["facebook", "Facebook"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["x", "X"]];
+export const socHTML = p => SOCIAL.filter(([k]) => p[k]).map(([k, l]) => `<a class="pill" href="${U(p[k])}" target="_blank" rel="noopener">${l}</a>`).join("");
 
-// ---------- shell ----------
-export function shell(active) {
-  initTheme();
+// ---------- shell (pure markup + wiring) ----------
+export function navHTML(active, name = NAME) {
   const on = p => p === active ? ' class="on" aria-current="page"' : "";
-  $("hdr").innerHTML = `<div class="w">
-    <b class="brand"><a href="/" id="nm">${NAME}</a></b>
+  return `<div class="w">
+    <b class="brand"><a href="/" id="nm">${e(name)}</a></b>
     <nav class="nl" id="nl" aria-label="Main">
       ${NAV.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}
       <span class="dd"><button class="ddb" id="ddb" aria-expanded="false">More <i>▾</i></button>
@@ -23,24 +26,30 @@ export function shell(active) {
     </nav>
     <button id="mb" aria-label="Menu" aria-expanded="false">☰</button>
     <button id="th" aria-label="Toggle theme">◐</button></div>`;
-  $("ft").innerHTML = `<div class="w fg">
-    <div><b>${NAME}</b><p class="fb" id="fbio">Electrical &amp; Electronic Engineer · Robotics, embedded systems and automation.</p><div class="soc" id="fsoc"></div></div>
-    <div><h4>Explore</h4>${NAV.slice(1).map(([p, l]) => `<a href="${p}">${l}</a>`).join("")}</div>
-    <div><h4>More</h4>${MORE.map(([p, l]) => `<a href="${p}">${l}</a>`).join("")}</div></div>
-    <div class="fc">© ${new Date().getFullYear()} ${NAME} · <a href="/contact/">Get in touch</a></div>`;
+}
+export function footHTML(p = {}, name = NAME) {
+  return `<div class="w fg">
+    <div><b>${e(name)}</b><p class="fb" id="fbio">${e(p.title || "Electrical & Electronic Engineer · Robotics, embedded systems and automation.")}</p><div class="soc" id="fsoc">${socHTML(p)}</div></div>
+    <div><h4>Explore</h4>${NAV.slice(1).map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>
+    <div><h4>More</h4>${MORE.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div></div>
+    <div class="fc">© ${new Date().getFullYear()} ${e(name)} · <a href="/contact/">Get in touch</a></div>`;
+}
+
+export function shell(active) {
+  initTheme();
+  const hdr = $("hdr"), ft = $("ft");
+  if (!hdr.firstChild) hdr.innerHTML = navHTML(active);   // empty unless prerendered
+  if (!ft.firstChild) ft.innerHTML = footHTML();
   initTheme($("th"));
-  const hdr = $("hdr"), mb = $("mb"), ddb = $("ddb");
+  const mb = $("mb"), ddb = $("ddb");
   mb.onclick = () => { const o = hdr.classList.toggle("open"); mb.setAttribute("aria-expanded", o); };
-  ddb.onclick = ev => { ev.stopPropagation(); const d = ddb.parentElement, o = d.classList.toggle("open"); ddb.setAttribute("aria-expanded", o); };
-  document.addEventListener("click", ev => { if (!ev.target.closest(".dd")) { document.querySelectorAll(".dd.open").forEach(d => { d.classList.remove("open"); ddb.setAttribute("aria-expanded", false); }); } });
+  ddb.onclick = ev => { ev.stopPropagation(); const o = ddb.parentElement.classList.toggle("open"); ddb.setAttribute("aria-expanded", o); };
+  document.addEventListener("click", ev => { if (!ev.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d => { d.classList.remove("open"); ddb.setAttribute("aria-expanded", false); }); });
   addEventListener("scroll", () => hdr.classList.toggle("sticky", scrollY > 8), { passive: true });
   const t = document.createElement("button"); t.id = "top"; t.setAttribute("aria-label", "Back to top"); t.textContent = "↑";
   t.onclick = () => scrollTo({ top: 0, behavior: "smooth" }); document.body.appendChild(t);
   addEventListener("scroll", () => t.classList.toggle("show", scrollY > 600), { passive: true });
 }
-
-const SOCIAL = [["github", "GitHub"], ["linkedin", "LinkedIn"], ["facebook", "Facebook"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["x", "X"]];
-const socHTML = p => SOCIAL.filter(([k]) => p[k]).map(([k, l]) => `<a class="pill" href="${U(p[k])}" target="_blank" rel="noopener">${l}</a>`).join("");
 
 function hydrate(d) {
   const p = d.profile || {};
@@ -48,118 +57,22 @@ function hydrate(d) {
   if (p.title) $("fbio").textContent = p.title;
   $("fsoc").innerHTML = socHTML(p);
 }
-const title = t => { document.title = t + " · " + NAME; };
 export function header(t, s, extra = "") {
   return `<div class="w ph"><h1 class="rv">${e(t)}</h1><p class="sub rv">${e(s)}</p>${extra}</div>`;
 }
 const empty = t => `<div class="w"><p class="none">${e(t)}</p></div>`;
 const skeleton = n => `<div class="pg">${Array.from({ length: n }, () => `<div class="card sk-c"><div class="sk-i"></div><div class="pb"><span class="sk-l"></span><span class="sk-l w60"></span></div></div>`).join("")}</div>`;
 
-// ---------- generic page runners ----------
-function run(active, key, fetcher, render) {
-  shell(active);
-  const app = $("app");
-  return swr(key, fetcher, (data, cached) => {
-    render(app, data);
-    reveal();
-    if (!cached) document.dispatchEvent(new Event("page:ready"));
-  });
-}
-
-/** Pages whose content lives in the single portfolio/main document. */
-export function mainPage(active, kind) {
-  run(active, "main", fetchMain, (app, data) => {
-    const d = data || defaults;
-    hydrate(d);
-    app.innerHTML = SECTION[kind](d);
-    if (kind === "contact") wireForm(d.profile || {});
-  });
-}
-
-/** Collection list pages with tag filtering. */
-export function listPage(active, c) {
-  const m = META[c];
-  run(active, "list:" + c, () => fetchList(c), (app, items) => {
-    items = items || [];
-    if (c === "gallery") { app.innerHTML = header(m.title, m.sub) + (items.length ? galleryHTML(items) : empty("Nothing here yet.")); lightbox(); return; }
-    const tags = [...new Set(items.flatMap(x => String(x.tags || "").split(",").map(t => t.trim()).filter(Boolean)))].sort();
-    app.innerHTML = header(m.title, m.sub,
-      tags.length ? `<div class="fl rv" id="fl"><button class="on" data-t="">All (${items.length})</button>${tags.map(t => `<button data-t="${e(t)}">${e(t)}</button>`).join("")}</div>` : "")
-      + `<div class="w"><div class="pg" id="pg"></div>${items.length ? "" : `<p class="none">Nothing here yet.</p>`}</div>`;
-    const draw = t => { $("pg").innerHTML = items.filter(x => !t || String(x.tags || "").split(",").map(s => s.trim()).includes(t)).map(x => card(c, x)).join(""); reveal(); };
-    draw("");
-    const fl = $("fl");
-    if (fl) fl.onclick = ev => { const b = ev.target.closest("button"); if (!b) return; fl.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); draw(b.dataset.t); };
-  });
-  swr("main", fetchMain, d => d && hydrate(d));
-}
-
-/** Single-item detail pages. */
-export function itemPage(active, c) {
-  shell(active);
-  const app = $("app"), id = new URLSearchParams(location.search).get("id");
-  if (!id) { location.replace(META[c].path); return; }
-  swr("main", fetchMain, d => d && hydrate(d));
-  swr(`item:${c}:${id}`, () => getOne(c, id), (x) => {
-    if (!x) { app.innerHTML = `<div class="w ph"><p class="none">Item not found. <a href="${META[c].path}">Back to ${META[c].label.toLowerCase()}</a></p></div>`; return; }
-    title(x.title);
-    const dsc = document.querySelector("meta[name=description]");
-    if (dsc) dsc.content = (x.desc || String(x.content || "").replace(/[#*`>\-]/g, "")).slice(0, 155);
-    app.innerHTML = detail(c, x);
-    reveal();
-  });
-}
-
-// ---------- home ----------
-export function homePage() {
-  shell("/");
-  const app = $("app");
-  app.innerHTML = `<div id="top-h"></div><div id="prev">${skeleton(3)}</div>`;
-  swr("main", fetchMain, data => {
-    const d = data || defaults, p = d.profile || {};
-    hydrate(d);
-    const stats = d.stats ?? SEED.stats;
-    const ini = (p.name || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("");
-    $("top-h").innerHTML = `<header class="hero w"><div class="rv in">
-      ${p.location ? `<span class="badge">${e(p.location)}</span>` : ""}${p.availability ? `<span class="badge av"><i></i>${e(p.availability)}</span>` : ""}
-      <h1>Hi, I’m <span class="g">${e(p.name)}</span></h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
-      <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${U(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
-      <div class="soc">${socHTML(p)}</div></div>
-      <div class="hp rv in">${p.photo ? `<img src="${U(p.photo)}" alt="${e(p.name)}" fetchpriority="high">` : `<div class="ini">${e(ini)}</div>`}</div></header>
-      ${stats.length ? `<div class="stats w">${stats.map(s => `<div class="st rv"><b class="g">${e(s.value)}</b><span>${e(s.label)}</span></div>`).join("")}</div>` : ""}
-      ${p.now ? `<div class="w"><div class="card now rv"><b>Currently</b>${e(p.now)}</div></div>` : ""}
-      ${p.about ? `<section class="w"><h2 class="rv">About me</h2><div class="card rv ab"><div class="md">${md(String(p.about).split("\n").slice(0, 6).join("\n"))}</div><p><a class="btn" href="/about/">Read more →</a></p></div></section>` : ""}`;
-    reveal();
-  });
-
-  // Previews: three small, limited queries instead of loading every collection.
-  const P = [["projects", 6], ["posts", 3], ["research", 3]];
-  Promise.all(P.map(([c, n]) => swr(`home:${c}`, () => fetchList(c, n), () => { }))).then(res => {
-    const box = $("prev");
-    box.innerHTML = P.map(([c], i) => {
-      const items = res[i] || [];
-      if (!items.length) return "";
-      const m = META[c];
-      return `<section class="w"><div class="sh rv"><div><h2>${m.title}</h2><p class="sub">${m.sub}</p></div><a class="btn" href="${m.path}">View all →</a></div>
-        <div class="pg">${items.map(x => card(c, x)).join("")}</div></section>`;
-    }).join("") + exploreHTML();
-    reveal();
-  });
-}
-const EXPLORE = [["/services/", "Services", "What I can help with"], ["/certificates/", "Certificates", "Courses and trainings"], ["/press/", "Media", "Coverage of our work"], ["/gallery/", "Gallery", "Photos from the field"], ["/achievements/", "Achievements", "Competitions and leadership"], ["/testimonials/", "Testimonials", "What people say"]];
-const exploreHTML = () => `<section class="w"><h2 class="rv">Explore more</h2><p class="sub rv">Every part of my work has its own page.</p>
-  <div class="sk">${EXPLORE.map(([p, t, s]) => `<a class="card sv rv ex" href="${p}"><h3>${t} <span>→</span></h3><p>${s}</p></a>`).join("")}</div></section>`;
-
-// ---------- single-document sections ----------
+// ================= pure page markup (shared with the prerenderer) =================
 const tl = (a, f) => `<div class="tl">${a.map(f).join("")}</div>`;
-const SECTION = {
+export const SECTION = {
   about: d => {
     const p = d.profile || {};
     return header("About me", "A little more about who I am.") +
       `<div class="w"><div class="two ab2">
         <div class="card rv pad">${p.about ? `<div class="md">${md(p.about)}</div>` : `<p>${e(p.bio || "")}</p>`}</div>
         <aside class="rv">
-          <div class="card ic"><span>Location</span><b>${e(p.address || p.location || "")}</b></div>
+          ${(p.address || p.location) ? `<div class="card ic"><span>Location</span><b>${e(p.address || p.location)}</b></div>` : ""}
           ${p.email ? `<div class="card ic"><span>Email</span><a href="mailto:${e(p.email)}">${e(p.email)}</a></div>` : ""}
           ${p.availability ? `<div class="card ic"><span>Availability</span><b>${e(p.availability)}</b></div>` : ""}
           ${p.cv ? `<p><a class="btn p" href="${U(p.cv)}" target="_blank" rel="noopener">Download CV</a></p>` : ""}
@@ -211,6 +124,122 @@ const SECTION = {
   }
 };
 
+export const tagsOf = items => [...new Set(items.flatMap(x => String(x.tags || "").split(",").map(t => t.trim()).filter(Boolean)))].sort();
+export const galleryHTML = items => `<div class="w"><div class="gal">${items.map(x => `<figure class="rv" data-s="${U(x.image)}" data-c="${e(x.title)}"><img loading="lazy" decoding="async" src="${U(x.image)}" alt="${e(x.title)}">${x.title ? `<figcaption>${e(x.title)}</figcaption>` : ""}</figure>`).join("")}</div></div>`;
+
+export function LIST_HTML(c, items) {
+  const m = META[c];
+  if (c === "gallery") return header(m.title, m.sub) + (items.length ? galleryHTML(items) : empty("Nothing here yet."));
+  const tags = tagsOf(items);
+  return header(m.title, m.sub,
+    tags.length ? `<div class="fl rv" id="fl"><button class="on" data-t="">All (${items.length})</button>${tags.map(t => `<button data-t="${e(t)}">${e(t)}</button>`).join("")}</div>` : "")
+    + `<div class="w"><div class="pg" id="pg">${items.map(x => card(c, x)).join("")}</div>${items.length ? "" : `<p class="none">Nothing here yet.</p>`}</div>`;
+}
+
+const EXPLORE = [["/services/", "Services", "What I can help with"], ["/certificates/", "Certificates", "Courses and trainings"], ["/press/", "Media", "Coverage of our work"], ["/gallery/", "Gallery", "Photos from the field"], ["/achievements/", "Achievements", "Competitions and leadership"], ["/testimonials/", "Testimonials", "What people say"]];
+const exploreHTML = () => `<section class="w"><h2 class="rv">Explore more</h2><p class="sub rv">Every part of my work has its own page.</p>
+  <div class="sk">${EXPLORE.map(([p, t, s]) => `<a class="card sv rv ex" href="${p}"><h3>${t} <span>→</span></h3><p>${s}</p></a>`).join("")}</div></section>`;
+
+export const PREVIEWS = [["projects", 6], ["posts", 3], ["research", 3]];
+export function HERO_HTML(d) {
+  const p = d.profile || {}, stats = d.stats ?? SEED.stats;
+  const ini = (p.name || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("");
+  return `<header class="hero w"><div class="rv in">
+    ${p.location ? `<span class="badge">${e(p.location)}</span>` : ""}${p.availability ? `<span class="badge av"><i></i>${e(p.availability)}</span>` : ""}
+    <h1>Hi, I’m <span class="g">${e(p.name)}</span></h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
+    <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${U(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
+    <div class="soc">${socHTML(p)}</div></div>
+    <div class="hp rv in">${p.photo ? `<img src="${U(p.photo)}" alt="${e(p.name)}" fetchpriority="high">` : `<div class="ini">${e(ini)}</div>`}</div></header>
+    ${stats.length ? `<div class="stats w">${stats.map(s => `<div class="st rv"><b class="g">${e(s.value)}</b><span>${e(s.label)}</span></div>`).join("")}</div>` : ""}
+    ${p.now ? `<div class="w"><div class="card now rv"><b>Currently</b>${e(p.now)}</div></div>` : ""}
+    ${p.about ? `<section class="w"><h2 class="rv">About me</h2><div class="card rv ab"><div class="md">${md(String(p.about).split("\n").slice(0, 6).join("\n"))}</div><p><a class="btn" href="/about/">Read more →</a></p></div></section>` : ""}`;
+}
+export function PREVIEW_HTML(lists) {
+  return PREVIEWS.map(([c], i) => {
+    const items = lists[i] || []; if (!items.length) return "";
+    const m = META[c];
+    return `<section class="w"><div class="sh rv"><div><h2>${m.title}</h2><p class="sub">${m.sub}</p></div><a class="btn" href="${m.path}">View all →</a></div>
+      <div class="pg">${items.map(x => card(c, x)).join("")}</div></section>`;
+  }).join("") + exploreHTML();
+}
+export const ITEM_HTML = (c, x) => detail(c, x);
+
+// ================= client page runners =================
+export function mainPage(active, kind) {
+  shell(active);
+  const app = $("app");
+  swr("main", fetchMain, (data, o = {}) => {
+    const d = data || defaults;
+    if (!o.pre) { hydrate(d); app.innerHTML = SECTION[kind](d); reveal(); }
+    if (kind === "contact") wireForm(d.profile || {});
+  });
+}
+
+export function listPage(active, c) {
+  shell(active);
+  const app = $("app");
+  swr("list:" + c, () => fetchList(c), (data, o = {}) => {
+    const items = data || (defaults[c] || []);
+    if (!o.pre) { app.innerHTML = LIST_HTML(c, items); reveal(); }
+    if (c === "gallery") { lightbox(); return; }
+    if (o.pre && !data) return;      // offline: leave the prerendered cards alone
+    const fl = $("fl"); if (!fl) return;
+    fl.onclick = ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      fl.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+      const t = b.dataset.t;
+      $("pg").innerHTML = items.filter(x => !t || String(x.tags || "").split(",").map(s => s.trim()).includes(t)).map(x => card(c, x)).join("");
+      reveal();
+    };
+  });
+  swr("main", fetchMain, (d, o = {}) => { if (d && !o.pre) hydrate(d); });
+}
+
+export function itemPage(active, c) {
+  shell(active);
+  const app = $("app");
+  // /projects/<slug>-<id>/ when prerendered, ?id=<id> as a fallback
+  const q = new URLSearchParams(location.search).get("id");
+  const seg = location.pathname.replace(/\/+$/, "").split("/").pop();
+  const id = q || (seg && seg !== "item.html" ? seg.split("-").pop() : "");
+  if (!id) { location.replace(META[c].path); return; }
+  swr("main", fetchMain, (d, o = {}) => { if (d && !o.pre) hydrate(d); });
+  swr("item:" + c + ":" + id, () => getOne(c, id), (x, o = {}) => {
+    if (o.pre) return;
+    if (!x) { app.innerHTML = `<div class="w ph"><p class="none">Item not found. <a href="${META[c].path}">Back to ${META[c].label.toLowerCase()}</a></p></div>`; return; }
+    document.title = x.title + " · " + NAME;
+    const dsc = document.querySelector("meta[name=description]");
+    if (dsc) dsc.content = (x.desc || String(x.content || "").replace(/[#*`>\-]/g, "")).slice(0, 155);
+    app.innerHTML = ITEM_HTML(c, x);
+    reveal();
+  });
+}
+
+export function homePage() {
+  shell("/");
+  const app = $("app");
+  let pre = false;
+  swr("main", fetchMain, (data, o = {}) => {
+    pre = pre || !!o.pre;
+    if (o.pre) return;
+    const d = data || defaults;
+    hydrate(d);
+    let h = $("top-h");
+    if (!h) { app.innerHTML = `<div id="top-h"></div><div id="prev">${skeleton(3)}</div>`; h = $("top-h"); }
+    h.innerHTML = HERO_HTML(d); reveal();
+  });
+  Promise.all(PREVIEWS.map(([c, n]) => {
+    let failed = false;
+    return swr(`home:${c}`, () => fetchList(c, n), (d, o = {}) => { if (o.pre) pre = true; if (d == null) failed = true; })
+      .then(d => d || (failed ? (defaults[c] || []).slice(0, n) : []));
+  })).then(lists => {
+    if (pre && $("prev") && !$("prev").querySelector(".sk-c")) return;   // prerendered and unchanged
+    const box = $("prev"); if (!box) return;
+    box.innerHTML = PREVIEW_HTML(lists); reveal();
+  });
+}
+
+// ---------- wiring ----------
 function wireForm(p) {
   const cf = $("cf"), cs = $("cs"); if (!cf) return;
   cf.onsubmit = async ev => {
@@ -225,9 +254,6 @@ function wireForm(p) {
     b.disabled = false;
   };
 }
-
-// ---------- gallery ----------
-const galleryHTML = items => `<div class="w"><div class="gal">${items.map(x => `<figure class="rv" data-s="${U(x.image)}" data-c="${e(x.title)}"><img loading="lazy" decoding="async" src="${U(x.image)}" alt="${e(x.title)}">${x.title ? `<figcaption>${e(x.title)}</figcaption>` : ""}</figure>`).join("")}</div></div>`;
 function lightbox() {
   let lb = $("lb");
   if (!lb) { lb = document.createElement("div"); lb.id = "lb"; document.body.appendChild(lb); lb.onclick = () => lb.classList.remove("on"); addEventListener("keydown", ev => ev.key === "Escape" && lb.classList.remove("on")); }

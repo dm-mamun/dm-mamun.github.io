@@ -54,45 +54,59 @@ export function cacheSet(k, v) {
   try { const s = JSON.stringify(v); if (s.length > 2_000_000) return; sessionStorage.setItem(CV + k, s); }
   catch { try { Object.keys(sessionStorage).filter(x => x.startsWith(CV)).forEach(x => sessionStorage.removeItem(x)); } catch { } }
 }
-/** Render instantly from cache, then refresh from the network and re-render only if changed. */
+// Hashes of the data this page was prerendered from (injected by tools/prerender.mjs).
+export const PRE = (() => {
+  if (typeof document === "undefined") return null;
+  try { return JSON.parse(document.getElementById("seedhash").textContent); } catch { return null; }
+})();
+export const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + "." + s.length; };
+
+/**
+ * Render instantly from cache, then refresh from the network.
+ * render(data, opts) - opts.pre === true means the DOM is already correct (prerendered
+ * HTML matches the fresh data), so only event wiring is needed.
+ */
 export function swr(key, fetcher, render) {
-  const c = cacheGet(key); let shown = null;
-  if (c != null) { shown = JSON.stringify(c); try { render(c, true); } catch (err) { console.error(err); } }
+  const pre = PRE ? PRE[key] : null;
+  const c = pre ? null : cacheGet(key);
+  let shown = null;
+  if (c != null) { shown = JSON.stringify(c); try { render(c, {}); } catch (err) { console.error(err); } }
   return fetcher().then(d => {
     const s = JSON.stringify(d);
     cacheSet(key, d);
-    if (s !== shown) render(d, false);
+    if (pre && hash(s) === pre) render(d, { pre: true });
+    else if (s !== shown) render(d, {});
     return d;
-  }).catch(err => { console.warn("load failed", key, err); if (c == null) render(null, false); });
+  }).catch(err => {
+    console.warn("load failed", key, err && err.message);
+    if (pre) render(null, { pre: true });       // keep prerendered HTML, just wire it
+    else if (c == null) render(null, {});
+  });
 }
 
 // ---------- data ----------
+// These throw on a network failure on purpose: swr() then keeps whatever is already
+// on screen (prerendered HTML), and the page renderers fall back to data.js defaults.
 export async function fetchMain() {
   if (!ready) return defaults;
-  try {
-    const { db, f } = await core();
-    const s = await f.getDoc(f.doc(db, "portfolio", "main"));
-    if (s.exists()) return s.data();
-  } catch (err) { console.warn("firestore unavailable", err && err.message); }
-  return defaults;
+  const { db, f } = await core();
+  const s = await f.getDoc(f.doc(db, "portfolio", "main"));
+  return s.exists() ? s.data() : defaults;
 }
 const sortTs = a => a.sort((x, y) => (y.ts || 0) - (x.ts || 0));
 export async function fetchList(c, n) {
   const fallback = () => (defaults[c] || []).map(x => ({ ...x })).slice(0, n || 99);
   if (!ready) return fallback();
-  try {
-    const { db, f } = await core();
-    if (n) { // small, fast query for home-page previews
-      try {
-        const s = await f.getDocs(f.query(f.collection(db, c), f.orderBy("ts", "desc"), f.limit(n)));
-        if (s.size) return s.docs.map(x => ({ ...x.data(), id: x.id }));
-      } catch { }
-    }
-    const s = await f.getDocs(f.collection(db, c));
-    const a = sortTs(s.docs.map(x => ({ ...x.data(), id: x.id })));
-    if (a.length) return n ? a.slice(0, n) : a;
-  } catch (err) { console.warn("firestore unavailable", c, err && err.message); }
-  return fallback();
+  const { db, f } = await core();
+  if (n) { // small, fast query for home-page previews
+    try {
+      const s = await f.getDocs(f.query(f.collection(db, c), f.orderBy("ts", "desc"), f.limit(n)));
+      if (s.size) return s.docs.map(x => ({ ...x.data(), id: x.id }));
+    } catch { }
+  }
+  const s = await f.getDocs(f.collection(db, c));
+  const a = sortTs(s.docs.map(x => ({ ...x.data(), id: x.id })));
+  return a.length ? (n ? a.slice(0, n) : a) : fallback();
 }
 export async function getOne(c, id) {
   if (!ready) return null;
@@ -105,10 +119,14 @@ export async function send(m) { const { db, f } = await core(); await f.addDoc(f
 // ---------- rendering ----------
 export const chips = t => t ? `<div class="chips">${String(t).split(",").filter(x => x.trim()).map(x => `<span class="chip">${e(x.trim())}</span>`).join("")}</div>` : "";
 const sub = (c, x) => (c === "research" ? [x.status, x.venue] : c === "certificates" ? [x.kind, x.issuer] : c === "press" ? [x.outlet] : []).filter(Boolean);
-export const itemURL = (c, id) => META[c].path + "item.html?id=" + encodeURIComponent(id);
+export const slugify = t => String(t || "").toLowerCase().normalize("NFKD")
+  .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 60);
+/** Readable, stable URL for one item. The id is kept as the last segment so /404.html can recover it. */
+export const itemSlug = x => { const s = slugify(x.title); return s ? s + "-" + x.id : String(x.id); };
+export const itemURL = (c, x) => META[c].path + itemSlug(x) + "/";
 
 export function card(c, x) {
-  const href = c === "press" ? (x.link ? U(x.link) : "") : (c === "gallery" ? "" : (x.id ? itemURL(c, x.id) : ""));
+  const href = c === "press" ? (x.link ? U(x.link) : "") : (c === "gallery" ? "" : (x.id ? itemURL(c, x) : ""));
   const img = x.image
     ? `<div class="im"><img loading="lazy" decoding="async" src="${U(x.image)}" alt="" onerror="this.remove()"></div>`
     : (c === "research" || c === "press" ? "" : `<div class="im">${e((x.title || "?")[0])}</div>`);

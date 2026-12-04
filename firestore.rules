@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// Firestore security rules for the portfolio.
+// Deploy: Firebase console -> Firestore Database -> Rules -> paste -> Publish.
+//
+// IMPORTANT: replace PASTE_YOUR_UID_HERE with your own Auth UID.
+// Find it at: Firebase console -> Authentication -> Users -> copy the "User UID" of your admin account.
+// Do NOT use `request.auth != null` on its own: with Email/Password enabled, anyone who reads the
+// public config in data.js can create their own account and would then be "signed in".
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'PASTE_YOUR_UID_HERE';
+    }
+
+    // ---- site content: anyone may read, only you may write ----
+    match /portfolio/{doc} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+    match /projects/{doc}     { allow read: if true; allow write: if isOwner(); }
+    match /posts/{doc}        { allow read: if true; allow write: if isOwner(); }
+    match /research/{doc}     { allow read: if true; allow write: if isOwner(); }
+    match /certificates/{doc} { allow read: if true; allow write: if isOwner(); }
+    match /press/{doc}        { allow read: if true; allow write: if isOwner(); }
+    match /gallery/{doc}      { allow read: if true; allow write: if isOwner(); }
+
+    // ---- contact form: visitors may only create, and only a small, well-formed message ----
+    match /messages/{doc} {
+      allow read, update, delete: if isOwner();
+      allow create: if
+        // exactly these fields, nothing else
+        request.resource.data.keys().hasOnly(['name', 'email', 'message', 'ts'])
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.message is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.email.size() <= 150
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.ts is number;
+    }
+
+    // ---- anything not listed above is closed ----
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

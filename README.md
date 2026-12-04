@@ -49,5 +49,48 @@ uploading when you have one. If a collection grows past ~50 items with images, m
 2. Copy an existing folder (e.g. `research/`) and change the title, description and the `listPage(...)` arguments.
 3. Add the path to `NAV` or `MORE` in `ui.js` and to `sitemap.xml`.
 
-## Deploy
-Push to the `main` branch of the `dm-mamun.github.io` repository; GitHub Pages serves it from the repository root.
+## Security rules
+
+`firestore.rules` holds the rules this site expects: content readable by anyone, writable only by you,
+and the contact form able to *create* a message (max 2 000 characters, four fields) and nothing else.
+
+Before deploying them, open **Firebase console → Authentication → Users**, copy your admin account's
+**User UID**, and replace `PASTE_YOUR_UID_HERE` in the file. Then **Firestore Database → Rules → paste → Publish**.
+
+Do not simplify the owner check to `request.auth != null`: with Email/Password sign-in enabled, anyone who
+reads the public config in `data.js` can register an account, and would then pass that check.
+
+## Prerendering and deployment
+
+The site renders in the browser, which means crawlers and link previews (Facebook, LinkedIn, WhatsApp)
+would otherwise see an empty page. `tools/prerender.mjs` reads the live content through the public
+Firestore REST API and writes it into static HTML:
+
+* real content, titles, descriptions, canonical URLs and OG tags baked into every page;
+* **one real URL per item** — `/projects/project-lotus-mars-rover-a1/`, `/blog/<slug>-<id>/` and so on;
+* `sitemap.xml` with every item, and `feed.xml` (RSS) for the blog;
+* a hash of the data in each page, so when the browser's fetch returns the same content it skips
+  re-rendering entirely — no flash, no wasted work.
+
+The browser still reads Firestore on every visit, so anything saved in `/admin.html` is live immediately;
+the build only affects the first paint and what non-JavaScript crawlers see.
+
+```bash
+node tools/prerender.mjs dist    # build locally into dist/
+npx serve dist                   # (or: python3 -m http.server --directory dist)
+```
+
+If Firestore is unreachable the build still succeeds, using the defaults in `data.js`.
+
+### Deployment
+`.github/workflows/deploy.yml` builds and publishes on every push, four times a day (so admin edits get
+baked in), and on demand from the **Actions** tab.
+
+**One-time setup:** repository → **Settings → Pages → Build and deployment → Source: "GitHub Actions"**
+(not "Deploy from a branch"). Until that is switched, Pages keeps serving the raw files from the branch —
+the site works, but without prerendering.
+
+### Item URLs
+An item's URL is `slug-of-the-title` + `-` + its Firestore id. Renaming an item changes its URL; the old
+one then falls through to `404.html`, which reads the id from the last segment and redirects to the
+client-rendered `item.html?id=…`, so shared links keep working either way.
