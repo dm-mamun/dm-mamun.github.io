@@ -1,3 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
+
 Sitemap: https://dm-mamun.github.io/sitemap.xml

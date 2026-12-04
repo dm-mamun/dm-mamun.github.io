@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://dm-mamun.github.io/</loc></url>
-<url><loc>https://dm-mamun.github.io/page.html?c=projects</loc></url>
-<url><loc>https://dm-mamun.github.io/page.html?c=research</loc></url>
-<url><loc>https://dm-mamun.github.io/page.html?c=posts</loc></url>
-<url><loc>https://dm-mamun.github.io/page.html?c=certificates</loc></url>
-<url><loc>https://dm-mamun.github.io/page.html?c=press</loc></url>
+<url><loc>https://dm-mamun.github.io/</loc><changefreq>monthly</changefreq><priority>1.0</priority></url>
+<url><loc>https://dm-mamun.github.io/about/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/services/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/skills/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/experience/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/achievements/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/testimonials/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/contact/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/projects/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/research/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/certificates/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/press/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/blog/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://dm-mamun.github.io/gallery/</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>
 </urlset>

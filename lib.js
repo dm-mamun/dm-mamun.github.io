@@ -1,10 +1,27 @@
-import { defaults, ready, fb } from "./data.js";
+// ===== Shared data layer + rendering helpers =====
+import { defaults, ready, firebaseConfig } from "./data.js";
 export { defaults, ready };
-let P; export const F = () => (P ||= fb());
 
+const B = "https://www.gstatic.com/firebasejs/10.12.2/";
+let _core, _auth;
+
+// Public pages only need app + firestore. Auth is loaded on demand (admin only).
+export const core = () => (_core ||= (async () => {
+  const [a, f] = await Promise.all([import(B + "firebase-app.js"), import(B + "firebase-firestore.js")]);
+  const app = a.initializeApp(firebaseConfig);
+  return { app, db: f.getFirestore(app), f };
+})());
+export const F = () => (_auth ||= (async () => {
+  const c = await core(), u = await import(B + "firebase-auth.js");
+  return { ...c, auth: u.getAuth(c.app), u };
+})());
+export const fb = F; // backwards compatible
+
+// ---------- escaping ----------
 export const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const U = s => { s = String(s || "").trim(); if (/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "https://" + s; return /^(https?:\/\/|data:image\/|mailto:|tel:)/i.test(s) || !/^[a-z]+:/i.test(s) ? e(s) : "#"; };
+export const U = s => { s = String(s || "").trim(); if (/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "https://" + s; return /^(https?:\/\/|data:image\/|mailto:|tel:|\/)/i.test(s) || !/^[a-z]+:/i.test(s) ? e(s) : "#"; };
 
+// ---------- static seed ----------
 export const SEED = {
   stats: [{ value: "12+", label: "National competitions" }, { value: "92.6%", label: "BCI model accuracy" }, { value: "7+", label: "Teams mentored" }, { value: "6th", label: "World rank, ARC 2026" }],
   education: [
@@ -19,45 +36,85 @@ SEED.services = [
   { title: "Robotics & automation", desc: "Autonomous robots, rovers and PLC-based industrial automation." },
   { title: "Training & workshops", desc: "Hands-on sessions on electronics, microcontrollers and robotics." }
 ];
+
+// collection -> page metadata (single source of truth for URLs)
 export const META = {
-  projects: ["Projects", "Things I’ve designed, built and researched."],
-  research: ["Research", "Published, under-review and ongoing work."],
-  certificates: ["Certificates", "Courses and skill certifications."],
-  press: ["In the media", "Where our work has been featured."],
-  posts: ["Blog", "Notes, write-ups and lessons learned."]
+  projects:     { label: "Projects",     title: "Projects",      sub: "Things I’ve designed, built and researched.", path: "/projects/" },
+  research:     { label: "Research",     title: "Research",      sub: "Published, under-review and ongoing work.",   path: "/research/" },
+  certificates: { label: "Certificates", title: "Certificates",  sub: "Courses, trainings and skill certifications.", path: "/certificates/" },
+  press:        { label: "Media",        title: "In the media",  sub: "Where our work has been featured.",           path: "/press/" },
+  posts:        { label: "Blog",         title: "Blog",          sub: "Notes, write-ups and lessons learned.",       path: "/blog/" },
+  gallery:      { label: "Gallery",      title: "Gallery",       sub: "Moments from competitions, workshops and the lab.", path: "/gallery/" }
 };
 
-// ---------- data ----------
-export async function main() {
-  if (!ready) return defaults;
-  try { const { db, f } = await F(); const s = await f.getDoc(f.doc(db, "portfolio", "main")); return s.exists() ? s.data() : defaults; } catch { return defaults; }
+// ---------- stale-while-revalidate cache ----------
+const CV = "pf3:";
+export function cacheGet(k) { try { const r = sessionStorage.getItem(CV + k); return r ? JSON.parse(r) : null; } catch { return null; } }
+export function cacheSet(k, v) {
+  try { const s = JSON.stringify(v); if (s.length > 2_000_000) return; sessionStorage.setItem(CV + k, s); }
+  catch { try { Object.keys(sessionStorage).filter(x => x.startsWith(CV)).forEach(x => sessionStorage.removeItem(x)); } catch { } }
 }
-export async function list(c, d) {
-  if (ready) {
-    try {
-      const { db, f } = await F(); const s = await f.getDocs(f.collection(db, c));
-      const a = s.docs.map(x => ({ ...x.data(), id: x.id }));
-      if (a.length) return a.sort((x, y) => (y.ts || 0) - (x.ts || 0));
-    } catch { }
-  }
-  return (d?.[c] || []).map(x => ({ ...x }));
+/** Render instantly from cache, then refresh from the network and re-render only if changed. */
+export function swr(key, fetcher, render) {
+  const c = cacheGet(key); let shown = null;
+  if (c != null) { shown = JSON.stringify(c); try { render(c, true); } catch (err) { console.error(err); } }
+  return fetcher().then(d => {
+    const s = JSON.stringify(d);
+    cacheSet(key, d);
+    if (s !== shown) render(d, false);
+    return d;
+  }).catch(err => { console.warn("load failed", key, err); if (c == null) render(null, false); });
+}
+
+// ---------- data ----------
+export async function fetchMain() {
+  if (!ready) return defaults;
+  try {
+    const { db, f } = await core();
+    const s = await f.getDoc(f.doc(db, "portfolio", "main"));
+    if (s.exists()) return s.data();
+  } catch (err) { console.warn("firestore unavailable", err && err.message); }
+  return defaults;
+}
+const sortTs = a => a.sort((x, y) => (y.ts || 0) - (x.ts || 0));
+export async function fetchList(c, n) {
+  const fallback = () => (defaults[c] || []).map(x => ({ ...x })).slice(0, n || 99);
+  if (!ready) return fallback();
+  try {
+    const { db, f } = await core();
+    if (n) { // small, fast query for home-page previews
+      try {
+        const s = await f.getDocs(f.query(f.collection(db, c), f.orderBy("ts", "desc"), f.limit(n)));
+        if (s.size) return s.docs.map(x => ({ ...x.data(), id: x.id }));
+      } catch { }
+    }
+    const s = await f.getDocs(f.collection(db, c));
+    const a = sortTs(s.docs.map(x => ({ ...x.data(), id: x.id })));
+    if (a.length) return n ? a.slice(0, n) : a;
+  } catch (err) { console.warn("firestore unavailable", c, err && err.message); }
+  return fallback();
 }
 export async function getOne(c, id) {
   if (!ready) return null;
-  try { const { db, f } = await F(); const s = await f.getDoc(f.doc(db, c, id)); return s.exists() ? { ...s.data(), id } : null; } catch { return null; }
+  const { db, f } = await core();
+  const s = await f.getDoc(f.doc(db, c, id));
+  return s.exists() ? { ...s.data(), id } : null;
 }
-export async function send(m) { const { db, f } = await F(); await f.addDoc(f.collection(db, "messages"), { ...m, ts: Date.now() }); }
+export async function send(m) { const { db, f } = await core(); await f.addDoc(f.collection(db, "messages"), { ...m, ts: Date.now() }); }
 
 // ---------- rendering ----------
 export const chips = t => t ? `<div class="chips">${String(t).split(",").filter(x => x.trim()).map(x => `<span class="chip">${e(x.trim())}</span>`).join("")}</div>` : "";
 const sub = (c, x) => (c === "research" ? [x.status, x.venue] : c === "certificates" ? [x.kind, x.issuer] : c === "press" ? [x.outlet] : []).filter(Boolean);
+export const itemURL = (c, id) => META[c].path + "item.html?id=" + encodeURIComponent(id);
 
 export function card(c, x) {
-  const href = c === "press" ? (x.link ? U(x.link) : "") : (x.id ? `page.html?c=${c}&id=${encodeURIComponent(x.id)}` : "");
-  const img = x.image ? `<div class="im"><img loading="lazy" src="${U(x.image)}" alt="" onerror="this.remove()"></div>` : (c === "research" || c === "press" ? "" : `<div class="im">${e((x.title || "?")[0])}</div>`);
+  const href = c === "press" ? (x.link ? U(x.link) : "") : (c === "gallery" ? "" : (x.id ? itemURL(c, x.id) : ""));
+  const img = x.image
+    ? `<div class="im"><img loading="lazy" decoding="async" src="${U(x.image)}" alt="" onerror="this.remove()"></div>`
+    : (c === "research" || c === "press" ? "" : `<div class="im">${e((x.title || "?")[0])}</div>`);
   const meta = [x.date, ...sub(c, x)].filter(Boolean).join(" · ");
   const open = href ? `a href="${href}"${c === "press" ? ' target="_blank" rel="noopener"' : ""}` : "div";
-  return `<${open} class="card pc rv">${img}<div class="pb"><span class="d">${e(meta)}</span><h3>${e(x.title)}</h3><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;
+  return `<${open} class="card pc rv">${img}<div class="pb">${meta ? `<span class="d">${e(meta)}</span>` : ""}<h3>${e(x.title)}</h3><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;
 }
 
 const LBL = { projects: ["View project", "Source code"], research: ["Read paper", "Download PDF"], certificates: ["Verify credential"], press: ["Read article"] };
@@ -66,13 +123,16 @@ export function detail(c, x) {
   const rt = c === "posts" ? ` · ${Math.max(1, Math.round(String(x.content || "").split(/\s+/).length / 200))} min read` : "";
   const L = LBL[c] || [];
   const btn = [x.link, x.link2].map((l, i) => l && L[i] ? `<a class="btn ${i ? "" : "p"}" href="${U(l)}" target="_blank" rel="noopener">${L[i]}</a>` : "").join("");
-  return `<article class="w art"><a class="back" href="page.html?c=${c}">← All ${META[c][0].toLowerCase()}</a><div class="d">${e(meta + rt)}</div><h1>${e(x.title)}</h1>${chips(x.tags)}${x.image ? `<img class="cov" src="${U(x.image)}" alt="${e(x.title)}">` : ""}${x.desc ? `<p class="lead">${e(x.desc)}</p>` : ""}<div class="md">${md(x.content)}</div>${btn ? `<div class="cta">${btn}</div>` : ""}</article>`;
+  return `<article class="w art"><a class="back" href="${META[c].path}">← All ${META[c].label.toLowerCase()}</a>
+   <div class="d">${e(meta + rt)}</div><h1>${e(x.title)}</h1>${x.authors ? `<p class="auth">${e(x.authors)}</p>` : ""}${chips(x.tags)}
+   ${x.image ? `<img class="cov" src="${U(x.image)}" alt="${e(x.title)}" decoding="async">` : ""}
+   ${x.desc ? `<p class="lead">${e(x.desc)}</p>` : ""}<div class="md">${md(x.content)}</div>${btn ? `<div class="cta">${btn}</div>` : ""}</article>`;
 }
 
-// Small Markdown: headings, bold/italic, lists, quotes, code, links, images
+// Small Markdown: headings, bold/italic, lists, quotes, code, links, images, YouTube
 export function md(s) {
   const inl = t => t
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, b) => `<img loading="lazy" src="${U(b.replace(/&amp;/g, "&"))}" alt="${a}">`)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, b) => `<img loading="lazy" decoding="async" src="${U(b.replace(/&amp;/g, "&"))}" alt="${a}">`)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, a, b) => `<a href="${U(b.replace(/&amp;/g, "&"))}" target="_blank" rel="noopener">${a}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>").replace(/`([^`]+)`/g, "<code>$1</code>");
   let o = "", ul = false, code = false, para = [];
@@ -92,22 +152,17 @@ export function md(s) {
   fp(); fu(); return o + (code ? "</code></pre>" : "");
 }
 
+// ---------- chrome ----------
 export function initTheme(btn) {
   const r = document.documentElement;
   try { const t = localStorage.getItem("theme"); if (t) r.dataset.theme = t; } catch { }
+  if (!btn) return;
   btn.onclick = () => {
     const dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
     r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("theme", r.dataset.theme); } catch { }
   };
 }
-export function extras() {
-  const nav = document.querySelector("nav"), mb = document.getElementById("mb");
-  if (mb) { mb.onclick = () => nav.classList.toggle("open"); nav.addEventListener("click", ev => ev.target.closest(".nl a") && nav.classList.remove("open")); }
-  const t = document.createElement("button"); t.id = "top"; t.setAttribute("aria-label", "Back to top"); t.textContent = "↑";
-  t.onclick = () => scrollTo({ top: 0, behavior: "smooth" }); document.body.appendChild(t);
-  addEventListener("scroll", () => t.classList.toggle("show", scrollY > 600), { passive: true });
-}
 export function reveal() {
-  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(x => x.isIntersecting && (x.target.classList.add("in"), io.unobserve(x.target))), { threshold: .08 }) : null;
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(x => x.isIntersecting && (x.target.classList.add("in"), io.unobserve(x.target))), { threshold: .05 }) : null;
   document.querySelectorAll(".rv:not(.in)").forEach(el => io ? io.observe(el) : el.classList.add("in"));
 }

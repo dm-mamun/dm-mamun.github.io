@@ -42,11 +42,11 @@ button.x{color:#d33}
 </div>
 <div id="ed" class="hide">
   <div class="bar"><div class="r"><b>Portfolio admin</b><span id="msg"></span>
-    <span><button onclick="window.open('index.html')">View site</button> <button id="bk">Backup</button> <button id="out">Sign out</button></span></div><div id="tabs"></div></div>
+    <span><button onclick="window.open('/')">View site</button> <button id="bk">Backup</button> <button id="out">Sign out</button></span></div><div id="tabs"></div></div>
   <div class="w" id="form"></div>
 </div>
 <script type="module">
-import { defaults, ready, F, SEED, e } from "./lib.js";
+import { defaults, ready, F, SEED, e } from "/lib.js";
 const $ = id => document.getElementById(id);
 const IMG = (l, w) => [l, "img", w], MD = "Full details (Markdown)";
 const PF = { name: "Name", title: "Headline", bio: ["Short bio (top of home page)", "area"], about: ["About me (longer, Markdown)", "long"], photo: IMG("Your photo (square works best)", 480), email: "Email", phone: "Phone / WhatsApp number", availability: "Availability badge (e.g. Open to work, Available for freelance)", now: ["Currently working on (short note)", "area"], location: "Location badge (e.g. Sylhet, Bangladesh)", address: "Full address", cv: "CV link (PDF URL or file path)", github: "GitHub URL", linkedin: "LinkedIn URL", facebook: "Facebook URL", instagram: "Instagram URL", youtube: "YouTube URL", x: "X (Twitter) URL" };
