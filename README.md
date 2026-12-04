@@ -25,6 +25,17 @@ Plain HTML, CSS and ES modules. Content is loaded live from Firebase Firestore a
 /page.html             Legacy redirect for old ?c=…&id=… links
 ```
 
+## Design
+
+A technical/engineering system rather than a generic template: one accent colour, monospace for all data
+(dates, tags, stats, labels), 1px rules instead of shadows, 6px corners, and a faint graph-paper grid behind
+the page. Section headings on the home page are numbered through a CSS counter. **No web fonts are loaded** —
+Inter and a monospace face are used if present locally, with system fallbacks, so the design costs nothing in
+network time.
+
+Items with no cover image get a generated circuit-trace plate (`coverSVG` in `lib.js`), derived deterministically
+from the title, drawn in the theme's own colours. Add a real image in the admin panel and it replaces the plate.
+
 Shared files: `lib.js` (Firebase + data + cache + rendering helpers), `ui.js` (shared header/footer and page renderers),
 `style.css`, `data.js` (Firebase config + default content — generated nav/footer read from it).
 
@@ -38,11 +49,18 @@ Every page is a thin HTML shell that calls one function from `ui.js`, so the nav
 * `preconnect` to Firebase hosts, `modulepreload` for the three modules, `content-visibility` on card grids, lazy + async image decoding.
 * Network failures fall back to the defaults in `data.js` instead of a blank page.
 
-### Keeping it fast as content grows
-Images are stored as data URLs inside Firestore documents, so they are the main weight. Keep cover images at the
-sizes the admin panel suggests (800 px for cards, 900 px for certificates), or paste an image **URL** instead of
-uploading when you have one. If a collection grows past ~50 items with images, move the images to an external host
-(or Firebase Storage) and store links.
+### Images
+By default an uploaded image is resized in the browser and stored as a data URL **inside** the Firestore document,
+which makes documents heavy. To avoid that:
+
+1. Firebase console → **Storage** → Get started (the free Spark plan is enough).
+2. Copy the bucket name it shows (e.g. `mamungithubio.firebasestorage.app`).
+3. Paste it into **Admin → Profile → Image storage bucket** and save.
+4. Publish `storage.rules` (console → Storage → Rules), with your UID filled in.
+
+From then on every upload goes to Storage and only the URL is saved — documents stay small, images are cached by the
+browser, and the admin panel shows the upload size. Existing data-URL images keep working; re-upload them to move
+them across. If the upload fails for any reason the panel falls back to the old behaviour and tells you.
 
 ## Adding a new section
 1. Add the collection to `COLS` in `admin.html` and to `META` in `lib.js` (label, title, sub, path).
@@ -51,7 +69,7 @@ uploading when you have one. If a collection grows past ~50 items with images, m
 
 ## Security rules
 
-`firestore.rules` holds the rules this site expects: content readable by anyone, writable only by you,
+`firestore.rules` and `storage.rules` hold the rules this site expects: content readable by anyone, writable only by you,
 and the contact form able to *create* a message (max 2 000 characters, four fields) and nothing else.
 
 Before deploying them, open **Firebase console → Authentication → Users**, copy your admin account's

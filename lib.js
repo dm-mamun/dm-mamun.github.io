@@ -17,6 +17,16 @@ export const F = () => (_auth ||= (async () => {
 })());
 export const fb = F; // backwards compatible
 
+/** Firebase Storage, loaded on demand (admin only). `bucket` may be empty to use the configured one. */
+let _st;
+export function storage(bucket) {
+  return _st ||= (async () => {
+    const c = await core(), g = await import(B + "firebase-storage.js");
+    const b = String(bucket || firebaseConfig.storageBucket || "").trim().replace(/^gs:\/\//, "");
+    return { ...c, g, st: b ? g.getStorage(c.app, "gs://" + b) : g.getStorage(c.app) };
+  })();
+}
+
 // ---------- escaping ----------
 export const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const U = s => { s = String(s || "").trim(); if (/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "https://" + s; return /^(https?:\/\/|data:image\/|mailto:|tel:|\/)/i.test(s) || !/^[a-z]+:/i.test(s) ? e(s) : "#"; };
@@ -125,11 +135,39 @@ export const slugify = t => String(t || "").toLowerCase().normalize("NFKD")
 export const itemSlug = x => { const s = slugify(x.title); return s ? s + "-" + x.id : String(x.id); };
 export const itemURL = (c, x) => META[c].path + itemSlug(x) + "/";
 
+// ---------- generated cover art ----------
+// A deterministic circuit-trace plate derived from the title, used when an item
+// has no image. Inline SVG so it follows the theme colours.
+const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const seedOf = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+export function coverSVG(title) {
+  const W = 320, H = 200, sd = seedOf(String(title || "?")), r = mulberry(sd), gid = "gp" + sd.toString(36);
+  const pick = a => a[Math.floor(r() * a.length)];
+  let traces = "", pads = "";
+  const lanes = 3 + Math.floor(r() * 2);
+  for (let i = 0; i < lanes; i++) {
+    let x = -10, y = 26 + Math.round((H - 52) * (i + r() * .6) / lanes), d = `M${x} ${y}`;
+    while (x < W + 10) {
+      const run = 26 + Math.round(r() * 52); x += run; d += ` H${x}`;
+      if (r() > .35 && x < W - 30) { const dy = pick([-24, -16, 16, 24]); x += Math.abs(dy); y += dy; d += ` L${x} ${y}`; }
+    }
+    traces += `<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="1.25" stroke-opacity="${(.3 + r() * .45).toFixed(2)}" stroke-linejoin="round"/>`;
+    if (r() > .3) { const px = 40 + Math.round(r() * (W - 80)); pads += `<circle cx="${px}" cy="${y}" r="4.5" fill="none" stroke="var(--ac)" stroke-width="1.25"/><circle cx="${px}" cy="${y}" r="1.6" fill="var(--ac)"/>`; }
+  }
+  const ini = e(String(title || "?").trim()[0] || "?").toUpperCase();
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true" style="background:var(--s2)">
+    <defs><pattern id="${gid}" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" fill="none" stroke="var(--bd)" stroke-width="1"/></pattern></defs>
+    <rect width="${W}" height="${H}" fill="url(#${gid})"/>${traces}${pads}
+    <text x="${W - 16}" y="${H - 14}" text-anchor="end" font-family="ui-monospace,monospace" font-size="54" font-weight="700" fill="var(--ac)" fill-opacity=".16">${ini}</text>
+  </svg>`;
+}
+
 export function card(c, x) {
   const href = c === "press" ? (x.link ? U(x.link) : "") : (c === "gallery" ? "" : (x.id ? itemURL(c, x) : ""));
   const img = x.image
     ? `<div class="im"><img loading="lazy" decoding="async" src="${U(x.image)}" alt="" onerror="this.remove()"></div>`
-    : (c === "research" || c === "press" ? "" : `<div class="im">${e((x.title || "?")[0])}</div>`);
+    : (c === "press" ? "" : `<div class="im">${coverSVG(x.title)}</div>`);
   const meta = [x.date, ...sub(c, x)].filter(Boolean).join(" · ");
   const open = href ? `a href="${href}"${c === "press" ? ' target="_blank" rel="noopener"' : ""}` : "div";
   return `<${open} class="card pc rv">${img}<div class="pb">${meta ? `<span class="d">${e(meta)}</span>` : ""}<h3>${e(x.title)}</h3><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;

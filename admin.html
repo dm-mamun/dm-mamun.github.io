@@ -46,10 +46,10 @@ button.x{color:#d33}
   <div class="w" id="form"></div>
 </div>
 <script type="module">
-import { defaults, ready, F, SEED, e } from "/lib.js";
+import { defaults, ready, F, SEED, e, storage } from "/lib.js";
 const $ = id => document.getElementById(id);
 const IMG = (l, w) => [l, "img", w], MD = "Full details (Markdown)";
-const PF = { name: "Name", title: "Headline", bio: ["Short bio (top of home page)", "area"], about: ["About me (longer, Markdown)", "long"], photo: IMG("Your photo (square works best)", 480), email: "Email", phone: "Phone / WhatsApp number", availability: "Availability badge (e.g. Open to work, Available for freelance)", now: ["Currently working on (short note)", "area"], location: "Location badge (e.g. Sylhet, Bangladesh)", address: "Full address", cv: "CV link (PDF URL or file path)", github: "GitHub URL", linkedin: "LinkedIn URL", facebook: "Facebook URL", instagram: "Instagram URL", youtube: "YouTube URL", x: "X (Twitter) URL" };
+const PF = { storageBucket: "Image storage bucket (Firebase console \u2192 Storage, the gs:// name). Leave empty to store images inside the database.", name: "Name", title: "Headline", bio: ["Short bio (top of home page)", "area"], about: ["About me (longer, Markdown)", "long"], photo: IMG("Your photo (square works best)", 480), email: "Email", phone: "Phone / WhatsApp number", availability: "Availability badge (e.g. Open to work, Available for freelance)", now: ["Currently working on (short note)", "area"], location: "Location badge (e.g. Sylhet, Bangladesh)", address: "Full address", cv: "CV link (PDF URL or file path)", github: "GitHub URL", linkedin: "LinkedIn URL", facebook: "Facebook URL", instagram: "Instagram URL", youtube: "YouTube URL", x: "X (Twitter) URL" };
 const ARR = {
   services: ["Services (What I do)", { title: "Service", desc: ["Description", "area"] }],
   stats: ["Highlight numbers", { value: "Number (e.g. 12+)", label: "Label" }],
@@ -81,7 +81,7 @@ function field(path, spec, v) {
   if (t === "area") return `${lab}<textarea data-p="${path}">${e(v)}</textarea>`;
   if (t === "long") return `${lab}<textarea class="long" data-p="${path}">${e(v)}</textarea><div class="hint">Markdown: # Heading, **bold**, - list, [text](url), ![caption](image-url)</div>`;
   if (t === "sel") return `${lab}<select data-p="${path}">${x.split(",").map(o => `<option ${o === v ? "selected" : ""}>${o}</option>`).join("")}</select>`;
-  if (t === "img") return `${lab}<div class="im">${v ? `<img src="${e(v)}">` : `<div class="ph"></div>`}<div>${String(v).startsWith("data:") ? `<small>Uploaded image ✓</small>` : `<input data-p="${path}" value="${e(v)}" placeholder="Paste image URL or path, or upload below">`}<input type="file" accept="image/*" data-f="${path}" data-w="${x}">${v ? `<button data-rm="${path}">Remove image</button>` : ""}</div></div>`;
+  if (t === "img") return `${lab}<div class="im">${v ? `<img src="${e(v)}">` : `<div class="ph"></div>`}<div>${String(v).startsWith("data:") ? `<small>Image stored in the database (heavy) \u2014 remove and re-upload with a storage bucket set</small>` : `<input data-p="${path}" value="${e(v)}" placeholder="Paste image URL or path, or upload below">`}<input type="file" accept="image/*" data-f="${path}" data-w="${x}">${v ? `<button data-rm="${path}">Remove image</button>` : ""}</div></div>`;
   return `${lab}<input data-p="${path}" value="${e(v)}">`;
 }
 const saveMain = () => `<p><button class="p" data-savemain>Save changes</button></p>`;
@@ -107,9 +107,26 @@ function render() {
 const sync = () => document.querySelectorAll("[data-p]").forEach(el => set(el.dataset.p, el.value));
 const shrink = (file, w) => new Promise((res, rej) => {
   const img = new Image(), url = URL.createObjectURL(file);
-  img.onload = () => { const r = Math.min(1, w / img.width), c = document.createElement("canvas"); c.width = img.width * r; c.height = img.height * r; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", .72)); };
+  img.onload = () => {
+    const r = Math.min(1, w / img.width), c = document.createElement("canvas");
+    c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    c.toBlob(b => b ? res({ blob: b, url: c.toDataURL("image/jpeg", .72) }) : rej(new Error("encode failed")), "image/jpeg", .72);
+  };
   img.onerror = rej; img.src = url;
 });
+const bucket = () => String(S.main?.profile?.storageBucket || "").trim();
+/** Upload to Firebase Storage and return the public URL; falls back to a data URL. */
+async function put(blob) {
+  const b = bucket();
+  if (!b) return null;
+  const { st, g } = await storage(b);
+  const name = `images/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const ref = g.ref(st, name);
+  await g.uploadBytes(ref, blob, { contentType: "image/jpeg", cacheControl: "public,max-age=31536000,immutable" });
+  return g.getDownloadURL(ref);
+}
 const guard = () => { if (!ready) { msg("Firebase is not configured in data.js"); return false; } return true; };
 const mainRef = () => ctx.f.doc(ctx.db, "portfolio", "main");
 
@@ -165,7 +182,17 @@ $("form").addEventListener("click", async ev => {
 });
 $("form").addEventListener("change", async ev => {
   const t = ev.target; if (!t.dataset.f || !t.files[0]) return;
-  sync(); try { set(t.dataset.f, await shrink(t.files[0], +t.dataset.w)); render(); } catch { msg("Could not read that image."); }
+  sync();
+  try {
+    msg(bucket() ? "Uploading image\u2026" : "Processing image\u2026");
+    const { blob, url } = await shrink(t.files[0], +t.dataset.w);
+    let value = url;                                   // data URL fallback
+    if (bucket()) {
+      try { value = await put(blob) || url; msg("Image uploaded \u2713 (" + Math.round(blob.size / 1024) + " KB, stored outside the database)"); }
+      catch (err) { msg("Upload failed (" + err.message + ") - kept the image inside the database instead."); }
+    } else msg("Image stored inside the database. Set a storage bucket in Profile to keep pages fast.");
+    set(t.dataset.f, value); render();
+  } catch { msg("Could not read that image."); }
 });
 
 function prep(m) {

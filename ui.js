@@ -57,8 +57,8 @@ function hydrate(d) {
   if (p.title) $("fbio").textContent = p.title;
   $("fsoc").innerHTML = socHTML(p);
 }
-export function header(t, s, extra = "") {
-  return `<div class="w ph"><h1 class="rv">${e(t)}</h1><p class="sub rv">${e(s)}</p>${extra}</div>`;
+export function header(t, s, extra = "", path = "") {
+  return `<div class="w ph">${path ? `<p class="eyebrow rv">${e(path)}</p>` : ""}<h1 class="rv">${e(t)}</h1><p class="sub rv">${e(s)}</p>${extra}</div>`;
 }
 const empty = t => `<div class="w"><p class="none">${e(t)}</p></div>`;
 const skeleton = n => `<div class="pg">${Array.from({ length: n }, () => `<div class="card sk-c"><div class="sk-i"></div><div class="pb"><span class="sk-l"></span><span class="sk-l w60"></span></div></div>`).join("")}</div>`;
@@ -68,9 +68,9 @@ const tl = (a, f) => `<div class="tl">${a.map(f).join("")}</div>`;
 export const SECTION = {
   about: d => {
     const p = d.profile || {};
-    return header("About me", "A little more about who I am.") +
+    return header("About me", "A little more about who I am.", "", "/about") +
       `<div class="w"><div class="two ab2">
-        <div class="card rv pad">${p.about ? `<div class="md">${md(p.about)}</div>` : `<p>${e(p.bio || "")}</p>`}</div>
+        <div class="rv"><div class="md">${p.about ? md(p.about) : `<p>${e(p.bio || "")}</p>`}</div></div>
         <aside class="rv">
           ${(p.address || p.location) ? `<div class="card ic"><span>Location</span><b>${e(p.address || p.location)}</b></div>` : ""}
           ${p.email ? `<div class="card ic"><span>Email</span><a href="mailto:${e(p.email)}">${e(p.email)}</a></div>` : ""}
@@ -81,18 +81,18 @@ export const SECTION = {
   },
   services: d => {
     const s = d.services ?? SEED.services;
-    return header("What I do", "Areas where I can help.") +
+    return header("What I do", "Areas where I can help.", "", "/services") +
       (s.length ? `<div class="w"><div class="sk">${s.map(x => `<div class="card sv rv"><h3>${e(x.title)}</h3><p>${e(x.desc)}</p></div>`).join("")}</div>
        <p class="mid rv"><a class="btn p" href="/contact/">Discuss a project</a></p></div>` : empty("Nothing here yet."));
   },
   skills: d => {
     const s = arr(d, "skills");
-    return header("Skills", "Tools and technologies I work with.") +
+    return header("Skills", "Tools and technologies I work with.", "", "/skills") +
       (s.length ? `<div class="w"><div class="sk">${s.map(x => `<div class="card rv pad"><h3>${e(x.group)}</h3>${chips(x.items)}</div>`).join("")}</div></div>` : empty("Nothing here yet."));
   },
   experience: d => {
     const ex = arr(d, "experience"), ed = d.education ?? SEED.education;
-    return header("Experience & Education", "Where I’ve worked, trained and studied.") +
+    return header("Experience & Education", "Where I’ve worked, trained and studied.", "", "/experience") +
       `<div class="w"><div class="two">
         <div><h3 class="sh2">Experience</h3>${ex.length ? tl(ex, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.role)}</h3><div class="o">${e(x.org)}</div><p>${e(x.desc)}</p></div>`) : `<p class="none">Nothing here yet.</p>`}</div>
         <div><h3 class="sh2">Education</h3>${ed.length ? tl(ed, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.degree)}</h3><div class="o">${e(x.school)}</div><p>${e(x.detail)}</p></div>`) : ""}</div>
@@ -100,18 +100,18 @@ export const SECTION = {
   },
   achievements: d => {
     const a = arr(d, "achievements");
-    return header("Achievements & Activities", "Competitions, leadership and community work.") +
+    return header("Achievements & Activities", "Competitions, leadership and community work.", "", "/achievements") +
       (a.length ? `<div class="w"><div class="ac">${a.map(x => `<div class="card rv"><span>${e(x.text)}</span><span class="d">${e(x.date)}</span></div>`).join("")}</div></div>` : empty("Nothing here yet."));
   },
   testimonials: d => {
     const t = arr(d, "testimonials");
-    return header("What people say", "Words from supervisors, teammates and collaborators.") +
+    return header("What people say", "Words from supervisors, teammates and collaborators.", "", "/testimonials") +
       (t.length ? `<div class="w"><div class="tg">${t.map(x => `<div class="card tc rv"><p>“${e(x.text)}”</p><div class="who">${x.photo ? `<img src="${U(x.photo)}" alt="" loading="lazy">` : `<div class="av">${e((x.name || "?")[0])}</div>`}<div><b>${e(x.name)}</b><small>${e(x.role)}</small></div></div></div>`).join("")}</div></div>` : empty("Nothing here yet."));
   },
   contact: d => {
     const p = d.profile || {};
     const info = [["Email", p.email, p.email && "mailto:" + p.email], ["Phone", p.phone, p.phone && "tel:" + String(p.phone).replace(/\s/g, "")], ["Address", p.address || p.location, ""]].filter(x => x[1]);
-    return header("Get in touch", "Have a project, a question or an opportunity? Send me a message.") +
+    return header("Get in touch", "Have a project, a question or an opportunity? Send me a message.", "", "/contact") +
       `<div class="w"><div class="cg">
         <div class="rv">${info.map(([l, v, h]) => `<div class="card ic"><span>${l}</span>${h ? `<a href="${U(h)}">${e(v)}</a>` : `<b>${e(v)}</b>`}</div>`).join("")}<div class="soc">${socHTML(p)}</div></div>
         <form id="cf" class="card cf rv"><h3>Send a message</h3>
@@ -129,15 +129,16 @@ export const galleryHTML = items => `<div class="w"><div class="gal">${items.map
 
 export function LIST_HTML(c, items) {
   const m = META[c];
-  if (c === "gallery") return header(m.title, m.sub) + (items.length ? galleryHTML(items) : empty("Nothing here yet."));
+  const path = m.path.replace(/\/$/, "");
+  if (c === "gallery") return header(m.title, m.sub, "", path) + (items.length ? galleryHTML(items) : empty("Nothing here yet."));
   const tags = tagsOf(items);
   return header(m.title, m.sub,
-    tags.length ? `<div class="fl rv" id="fl"><button class="on" data-t="">All (${items.length})</button>${tags.map(t => `<button data-t="${e(t)}">${e(t)}</button>`).join("")}</div>` : "")
+    tags.length ? `<div class="fl rv" id="fl"><button class="on" data-t="">All (${items.length})</button>${tags.map(t => `<button data-t="${e(t)}">${e(t)}</button>`).join("")}</div>` : "", path)
     + `<div class="w"><div class="pg" id="pg">${items.map(x => card(c, x)).join("")}</div>${items.length ? "" : `<p class="none">Nothing here yet.</p>`}</div>`;
 }
 
 const EXPLORE = [["/services/", "Services", "What I can help with"], ["/certificates/", "Certificates", "Courses and trainings"], ["/press/", "Media", "Coverage of our work"], ["/gallery/", "Gallery", "Photos from the field"], ["/achievements/", "Achievements", "Competitions and leadership"], ["/testimonials/", "Testimonials", "What people say"]];
-const exploreHTML = () => `<section class="w"><h2 class="rv">Explore more</h2><p class="sub rv">Every part of my work has its own page.</p>
+const exploreHTML = () => `<section class="w"><div class="sh rv"><div><p class="eyebrow">Index</p><h2>Explore more</h2><p class="sub">Every part of my work has its own page.</p></div></div>
   <div class="sk">${EXPLORE.map(([p, t, s]) => `<a class="card sv rv ex" href="${p}"><h3>${t} <span>→</span></h3><p>${s}</p></a>`).join("")}</div></section>`;
 
 export const PREVIEWS = [["projects", 6], ["posts", 3], ["research", 3]];
@@ -145,20 +146,20 @@ export function HERO_HTML(d) {
   const p = d.profile || {}, stats = d.stats ?? SEED.stats;
   const ini = (p.name || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("");
   return `<header class="hero w"><div class="rv in">
+    <p class="eyebrow">Portfolio · ${new Date().getFullYear()}</p>
     ${p.location ? `<span class="badge">${e(p.location)}</span>` : ""}${p.availability ? `<span class="badge av"><i></i>${e(p.availability)}</span>` : ""}
-    <h1>Hi, I’m <span class="g">${e(p.name)}</span></h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
+    <h1>${e(p.name)}</h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
     <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${U(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
     <div class="soc">${socHTML(p)}</div></div>
     <div class="hp rv in">${p.photo ? `<img src="${U(p.photo)}" alt="${e(p.name)}" fetchpriority="high">` : `<div class="ini">${e(ini)}</div>`}</div></header>
-    ${stats.length ? `<div class="stats w">${stats.map(s => `<div class="st rv"><b class="g">${e(s.value)}</b><span>${e(s.label)}</span></div>`).join("")}</div>` : ""}
-    ${p.now ? `<div class="w"><div class="card now rv"><b>Currently</b>${e(p.now)}</div></div>` : ""}
-    ${p.about ? `<section class="w"><h2 class="rv">About me</h2><div class="card rv ab"><div class="md">${md(String(p.about).split("\n").slice(0, 6).join("\n"))}</div><p><a class="btn" href="/about/">Read more →</a></p></div></section>` : ""}`;
+    ${stats.length ? `<div class="w"><div class="stats">${stats.map(s => `<div class="st rv"><b>${e(s.value)}</b><span>${e(s.label)}</span></div>`).join("")}</div></div>` : ""}
+    ${p.now ? `<div class="w"><div class="now rv"><b>Currently</b><span>${e(p.now)}</span></div></div>` : ""}`;
 }
 export function PREVIEW_HTML(lists) {
   return PREVIEWS.map(([c], i) => {
     const items = lists[i] || []; if (!items.length) return "";
     const m = META[c];
-    return `<section class="w"><div class="sh rv"><div><h2>${m.title}</h2><p class="sub">${m.sub}</p></div><a class="btn" href="${m.path}">View all →</a></div>
+    return `<section class="w"><div class="sh rv"><div><p class="eyebrow">${m.label}</p><h2>${m.title}</h2><p class="sub">${m.sub}</p></div><a class="btn" href="${m.path}">All ${m.label.toLowerCase()} →</a></div>
       <div class="pg">${items.map(x => card(c, x)).join("")}</div></section>`;
   }).join("") + exploreHTML();
 }
