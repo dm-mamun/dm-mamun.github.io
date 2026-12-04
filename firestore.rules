@@ -12,7 +12,7 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isOwner() {
-      return request.auth != null && request.auth.uid == 'HUvNJXbtbDNwKYLdP1Du6ppcyKb2';
+      return request.auth != null && request.auth.uid == 'PASTE_YOUR_UID_HERE';
     }
 
     // ---- site content: anyone may read, only you may write ----
