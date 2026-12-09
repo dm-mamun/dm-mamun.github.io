@@ -1,6 +1,9 @@
 {
-  "title": "High-Speed Line Follower Robot",
-  "date": "2023 – Present",
+  "tags": "",
+  "title": "Line Follower Robot",
+  "image": "",
   "desc": "Custom chassis, self-designed PCB, 8-channel IR array on Arduino Nano, plus a GUI for real-time tuning. Top rankings in national competitions.",
-  "published": "2026-12-09T18:21:39.976Z"
+  "date": "2023 – Present",
+  "link": "",
+  "published": "2026-11-21T19:25:14.319Z"
 }

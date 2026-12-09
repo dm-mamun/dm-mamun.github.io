@@ -1,69 +1,4 @@
 {
-  "stats": [
-    {
-      "value": "12+",
-      "label": "National competitions"
-    },
-    {
-      "value": "92.6%",
-      "label": "BCI model accuracy"
-    },
-    {
-      "value": "7+",
-      "label": "Teams mentored"
-    },
-    {
-      "value": "6th",
-      "label": "World rank, ARC 2026"
-    }
-  ],
-  "education": [
-    {
-      "degree": "B.Sc. in Electrical & Electronic Engineering",
-      "school": "Green University of Bangladesh",
-      "date": "2022 – 2026",
-      "detail": "CGPA 3.61 / 4.00"
-    },
-    {
-      "degree": "Higher Secondary Certificate",
-      "school": "Jalalpur College, Sylhet",
-      "date": "2019 – 2022",
-      "detail": "GPA 4.75 / 5.00"
-    },
-    {
-      "degree": "Secondary School Certificate",
-      "school": "Jalalpur High School, Sylhet",
-      "date": "2017 – 2019",
-      "detail": "GPA 4.50 / 5.00"
-    }
-  ],
-  "services": [
-    {
-      "title": "Embedded & IoT development",
-      "desc": "Firmware, sensors and connected devices on ESP32, Arduino and more."
-    },
-    {
-      "title": "PCB design & fabrication",
-      "desc": "Schematics and custom boards in Altium and EasyEDA, from prototype to fabrication."
-    },
-    {
-      "title": "Robotics & automation",
-      "desc": "Autonomous robots, rovers and PLC-based industrial automation."
-    },
-    {
-      "title": "Training & workshops",
-      "desc": "Hands-on sessions on electronics, microcontrollers and robotics."
-    }
-  ],
-  "profile": {
-    "name": "Md. Mamun Ahmed",
-    "title": "Electrical & Electronic Engineer · Robotics & Embedded Systems",
-    "bio": "EEE graduate from Green University of Bangladesh (CGPA 3.61/4.00) building robots, embedded systems and brain-computer interfaces. Developer & Trainer at Robodemy, former President of Green Robotics Society, and founding member of the university's Mars Rover team.",
-    "email": "Ask.mamunahmed@gmail.com",
-    "location": "Sylhet, Bangladesh",
-    "github": "",
-    "linkedin": ""
-  },
   "skills": [
     {
       "group": "Programming",
@@ -74,50 +9,19 @@
       "items": "PCB Design, PCB Fabrication, Robotics, IoT, FPGA/VLSI"
     },
     {
-      "group": "Software & Tools",
-      "items": "Proteus, Altium Designer, EasyEDA, MATLAB, DopSoft, WPLSoft"
+      "items": "Proteus, Altium Designer, EasyEDA, MATLAB, DopSoft, WPLSoft",
+      "group": "Software & Tools"
     },
     {
-      "group": "Other",
-      "items": "Digital Marketing, SEO, Project Management"
+      "items": "Digital Marketing, SEO, Project Management",
+      "group": "Other"
     }
   ],
-  "experience": [
-    {
-      "role": "Developer & Trainer",
-      "org": "Robodemy, Dhaka",
-      "date": "Oct 2026 – Present",
-      "desc": "Embedded firmware, IoT integration and PCB design; hands-on robotics and electronics training."
-    },
-    {
-      "role": "Robotics & Embedded System Intern",
-      "org": "Robodemy, Dhaka",
-      "date": "Jul 2026 – Sep 2026",
-      "desc": "VTOL, smart door lock, attendance counter and healthcare device projects."
-    },
-    {
-      "role": "Industrial Trainee",
-      "org": "Brac Institute of Skills Development",
-      "date": "Feb 2026 – May 2026",
-      "desc": "PLC programming, HMI development, installation and commissioning."
-    },
-    {
-      "role": "Founding Member & Management Lead",
-      "org": "Green University Mars Rover Team",
-      "date": "Jun 2024 – May 2026",
-      "desc": "Co-founded the team, secured funding, designed electrical architecture."
-    },
-    {
-      "role": "SEO Specialist",
-      "org": "Wizard Media Pro",
-      "date": "Feb 2022 – Nov 2024",
-      "desc": "SEO strategy, site audits and keyword research for agency clients."
-    }
-  ],
+  "testimonials": [],
   "achievements": [
     {
-      "text": "Global Finalist, Anatolian Rover Challenge 2025 (Ankara, Turkey)",
-      "date": "May 2025"
+      "date": "May 2025",
+      "text": "Global Finalist, Anatolian Rover Challenge 2025 (Ankara, Turkey)"
     },
     {
       "text": "Alumni Associate, GUBMRT: 6th worldwide and Champion in Asia at ARC 2026",
@@ -128,12 +32,120 @@
       "date": "2024 – Present"
     },
     {
-      "text": "President, Green Robotics Society",
-      "date": "Mar 2025 – May 2026"
+      "date": "Mar 2025 – May 2026",
+      "text": "President, Green Robotics Society"
     },
     {
-      "text": "Workshop Instructor: PCB Design, Line Following Robot, Basic Electronics & Robotics",
-      "date": "2025 – 2026"
+      "date": "2025 – 2026",
+      "text": "Workshop Instructor: PCB Design, Line Following Robot, Basic Electronics & Robotics"
+    }
+  ],
+  "stats": [
+    {
+      "value": "12+",
+      "label": "National competitions"
+    },
+    {
+      "value": "92.6%",
+      "label": "BCI model accuracy"
+    },
+    {
+      "label": "Teams mentored",
+      "value": "7+"
+    },
+    {
+      "label": "World rank, ARC 2026",
+      "value": "6th"
+    }
+  ],
+  "profile": {
+    "location": "Sylhet, Bangladesh",
+    "cv": "Mamun_Ahmed_s_CV__E_E_Engineer__V5 (1).pdf",
+    "email": "Ask.mamunahmed@gmail.com",
+    "linkedin": "https://www.linkedin.com/in/dmpromamun/",
+    "now": "",
+    "bio": "EEE graduate from Green University of Bangladesh (CGPA 3.61/4.00) building robots, embedded systems and brain-computer interfaces. Developer & Trainer at Robodemy, former President of Green Robotics Society, and founding member of the university's Mars Rover team.",
+    "address": "",
+    "title": "Robotics || Embedded Systems || Automation",
+    "name": "Md. Mamun Ahmed",
+    "x": "https://x.com/Mamun___Ahmed",
+    "github": "https://github.com/dm-mamun",
+    "facebook": "https://www.facebook.com/dmpromamun",
+    "instagram": "https://www.instagram.com/mamun_ig/",
+    "availability": "Available for freelance",
+    "about": "",
+    "youtube": "",
+    "phone": "",
+    "photo": "https://res.cloudinary.com/ah3gyeeq/image/upload/v1796841722/udwvquxpevhaq9w6mlxi.jpg"
+  },
+  "experience": [
+    {
+      "role": "Senior Developer & Trainer",
+      "date": "Oct 2026 – Present",
+      "desc": "Embedded firmware, IoT integration and PCB design; hands-on robotics and electronics training.",
+      "org": "Robodemy, Dhaka"
+    },
+    {
+      "role": "Robotics & Embedded System Intern",
+      "org": "Robodemy, Dhaka",
+      "date": "Jul 2026 – Sep 2026",
+      "desc": "VTOL, smart door lock, attendance counter and healthcare device projects."
+    },
+    {
+      "role": "Industrial Trainee",
+      "desc": "PLC programming, HMI development, installation and commissioning.",
+      "date": "Feb 2026 – May 2026",
+      "org": "Brac Institute of Skills Development"
+    },
+    {
+      "role": "Founding Member & Management Lead",
+      "org": "Green University Mars Rover Team",
+      "desc": "Co-founded the team, secured funding, designed electrical architecture.",
+      "date": "Jun 2024 – May 2026"
+    },
+    {
+      "role": "SEO Specialist",
+      "org": "Wizard Media Pro",
+      "desc": "SEO strategy, site audits and keyword research for agency clients.",
+      "date": "Feb 2022 – Nov 2024"
+    }
+  ],
+  "education": [
+    {
+      "date": "2022 – 2026",
+      "school": "Green University of Bangladesh",
+      "degree": "B.Sc. in Electrical & Electronic Engineering",
+      "detail": "CGPA 3.61 / 4.00"
+    },
+    {
+      "detail": "GPA 4.75 / 5.00",
+      "degree": "Higher Secondary Certificate",
+      "school": "Jalalpur College, Sylhet",
+      "date": "2019 – 2022"
+    },
+    {
+      "degree": "Secondary School Certificate",
+      "school": "Jalalpur High School, Sylhet",
+      "date": "2017 – 2019",
+      "detail": "GPA 4.50 / 5.00"
+    }
+  ],
+  "services": [
+    {
+      "desc": "Firmware, sensors and connected devices on ESP32, Arduino and more.",
+      "title": "Embedded & IoT development"
+    },
+    {
+      "desc": "Schematics and custom boards in Altium and EasyEDA, from prototype to fabrication.",
+      "title": "PCB design & fabrication"
+    },
+    {
+      "title": "Robotics & automation",
+      "desc": "Autonomous robots, rovers and PLC-based industrial automation."
+    },
+    {
+      "desc": "Hands-on sessions on electronics, microcontrollers and robotics.",
+      "title": "Training & workshops"
     }
   ]
 }

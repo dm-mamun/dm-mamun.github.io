@@ -1,6 +1,9 @@
 {
+  "image": "",
+  "link": "",
+  "desc": "Undergraduate thesis. A 5-direction brain-computer interface using an Emotiv Insight headset and ESP32 prototype. CNN-LSTM model reaches 92.6% EEG classification accuracy.",
   "title": "Deep Learning Based BCI for Wheelchair Control",
   "date": "2025 – Present",
-  "desc": "Undergraduate thesis. A 5-direction brain-computer interface using an Emotiv Insight headset and ESP32 prototype. CNN-LSTM model reaches 92.6% EEG classification accuracy.",
-  "published": "2026-12-09T18:23:39.976Z"
+  "tags": "",
+  "published": "2026-11-21T19:25:12.765Z"
 }
