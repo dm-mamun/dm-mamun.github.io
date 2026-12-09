@@ -1,17 +1,13 @@
 /**
- * Build step: read the live content from Firestore and bake it into static HTML.
+ * Build step: read the content in /content (edited through /admin/) and bake it into static HTML.
  *
  *   node tools/prerender.mjs [outDir]      (default outDir: dist)
  *
  * Why: the site renders in the browser, so crawlers and link previews (Facebook,
  * LinkedIn, WhatsApp) see an empty page. This writes the real content, titles,
- * descriptions and OG tags into every page, and creates one real URL per project,
- * post, paper and certificate. The browser still refreshes from Firestore on load,
- * so edits made in the admin panel appear immediately; this build just makes the
- * first paint instant and the pages readable without JavaScript.
- *
- * Needs no credentials: it reads through the public Firestore REST API, exactly
- * what the site itself reads.
+ * descriptions and OG tags into every page, creates one real URL per project, post,
+ * paper and certificate, and writes the aggregated /content/*.json files the browser
+ * reads. No network and no credentials are needed.
  */
 import { cp, mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -22,71 +18,46 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const OUT = join(ROOT, process.argv[2] || "dist");
 const SITE = "https://dm-mamun.github.io";
 
-const { firebaseConfig, defaults } = await import(pathToFileURL(join(ROOT, "data.js")));
+const { defaults } = await import(pathToFileURL(join(ROOT, "data.js")));
 const lib = await import(pathToFileURL(join(ROOT, "lib.js")));
 const ui = await import(pathToFileURL(join(ROOT, "ui.js")));
 const { META, hash, itemSlug, e } = lib;
 
-// ---------- Firestore REST ----------
-const PROJECT = firebaseConfig.projectId;
-const API = process.env.FIRESTORE_API || `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`;
-const KEY = firebaseConfig.apiKey;
-
-const val = v => {
-  if (v == null) return null;
-  if ("stringValue" in v) return v.stringValue;
-  if ("integerValue" in v) return Number(v.integerValue);
-  if ("doubleValue" in v) return v.doubleValue;
-  if ("booleanValue" in v) return v.booleanValue;
-  if ("nullValue" in v) return null;
-  if ("timestampValue" in v) return v.timestampValue;
-  if ("arrayValue" in v) return (v.arrayValue.values || []).map(val);
-  if ("mapValue" in v) return fields(v.mapValue.fields);
-  return null;
-};
-const fields = f => Object.fromEntries(Object.entries(f || {}).map(([k, v]) => [k, val(v)]));
-
-async function get(path) {
-  const r = await fetch(`${API}/${path}?key=${KEY}`, { headers: { accept: "application/json" } });
-  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
-  return r.json();
-}
-async function getDoc(path) { return fields((await get(path)).fields); }
-async function getCollection(c) {
-  let out = [], token = "";
-  do {
-    const r = await fetch(`${API}/${c}?key=${KEY}&pageSize=300${token ? "&pageToken=" + token : ""}`, { headers: { accept: "application/json" } });
-    if (!r.ok) throw new Error(`${c}: HTTP ${r.status}`);
-    const j = await r.json();
-    out = out.concat((j.documents || []).map(d => ({ ...fields(d.fields), id: d.name.split("/").pop() })));
-    token = j.nextPageToken || "";
-  } while (token);
-  return out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-}
-
+// ---------- content ----------
+// content/main.json             profile, stats, skills, ... (one file)
+// content/<collection>/<id>.json  one file per project / post / ... ; the file name is the id
 const COLLECTIONS = ["projects", "posts", "research", "certificates", "press", "gallery"];
-let main, lists = {}, live = true;
-try {
-  main = await getDoc("portfolio/main");
-  for (const c of COLLECTIONS) lists[c] = await getCollection(c);
-  console.log("· read from Firestore:", Object.entries(lists).map(([c, a]) => `${c}=${a.length}`).join(" "));
-} catch (err) {
-  live = false;
-  console.warn("! Firestore unreachable (" + err.message + ") - prerendering the defaults from data.js");
-  main = defaults;
-  for (const c of COLLECTIONS) lists[c] = (defaults[c] || []).map(x => ({ ...x }));
+const readJSON = async f => JSON.parse(await readFile(f, "utf8"));
+let main = defaults, lists = {};
+if (existsSync(join(ROOT, "content/main.json"))) main = { ...defaults, ...(await readJSON(join(ROOT, "content/main.json"))) };
+for (const c of COLLECTIONS) {
+  const dir = join(ROOT, "content", c);
+  const files = existsSync(dir) ? (await readdir(dir)).filter(f => f.endsWith(".json")) : [];
+  const items = [];
+  for (const f of files) {
+    const x = await readJSON(join(dir, f));
+    items.push({ ...x, id: f.slice(0, -5), ts: x.ts || Date.parse(x.published) || 0 });
+  }
+  lists[c] = items.sort((a, b) => (b.ts - a.ts) || String(a.title).localeCompare(String(b.title)));
+  if (!lists[c].length) lists[c] = (defaults[c] || []).map(x => ({ ...x }));
 }
-for (const c of COLLECTIONS) if (!lists[c].length) lists[c] = (defaults[c] || []).map(x => ({ ...x }));
+console.log("· content:", Object.entries(lists).map(([c, a]) => `${c}=${a.length}`).join(" "));
+const live = true;
 const profile = main.profile || {};
 const NAME = profile.name || ui.NAME;
 
 // ---------- copy the source tree ----------
-const SKIP = new Set(["dist", "node_modules", "tools", ".git", ".github", ".gitignore", "firestore.rules", "README.md"]);
+const SKIP = new Set(["dist", "node_modules", "tools", ".git", ".github", ".gitignore", "content", "README.md", "package.json"]);
 await mkdir(OUT, { recursive: true });
 for (const entry of await readdir(ROOT, { withFileTypes: true })) {
   if (SKIP.has(entry.name)) continue;
   await cp(join(ROOT, entry.name), join(OUT, entry.name), { recursive: true });
 }
+
+// ---------- aggregated content for the browser ----------
+await mkdir(join(OUT, "content"), { recursive: true });
+await writeFile(join(OUT, "content/main.json"), JSON.stringify(main));
+for (const c of COLLECTIONS) await writeFile(join(OUT, `content/${c}.json`), JSON.stringify(lists[c]));
 
 // ---------- inject ----------
 const esc = s => String(s).replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -161,7 +132,7 @@ for (const c of ["projects", "research", "certificates", "posts"]) {
     const desc = clean(x.desc || x.content).slice(0, 155);
     await write(PATHS[c].slice(1) + slug + "/index.html", inject(shell, {
       active: PATHS[c], body: ui.ITEM_HTML(c, x),
-      hashes: { ["item:" + c + ":" + x.id]: hash(JSON.stringify(x)), main: hash(JSON.stringify(main)) },
+      hashes: { ["item:" + c + ":" + slug]: hash(JSON.stringify(x)), main: hash(JSON.stringify(main)) },
       title: `${x.title} · ${NAME}`, desc, url,
       image: /^https?:\/\//.test(x.image || "") ? x.image : "",
       jsonld: {

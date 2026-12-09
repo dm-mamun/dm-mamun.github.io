@@ -1,18 +1,16 @@
 name: Build and deploy
 
-# Prerenders the live Firestore content into static HTML, then publishes to GitHub Pages.
+# Prerenders the content in /content into static HTML, then publishes to GitHub Pages.
 #
 # ONE-TIME SETUP: repository -> Settings -> Pages -> "Build and deployment" ->
 # Source: "GitHub Actions". (Not "Deploy from a branch".)
 #
-# Runs on every push, four times a day so content edited in /admin.html gets baked in,
+# Runs on every push (the /admin/ CMS commits to the repo, so each save redeploys in about a minute)
 # and on demand from the Actions tab ("Run workflow").
 
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "37 1,7,13,19 * * *"
   workflow_dispatch:
 
 permissions:
@@ -32,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Prerender content from Firestore
+      - name: Prerender content
         run: node tools/prerender.mjs dist
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,34 @@
+name: Migrate Firestore content (run once)
+
+# Actions tab -> "Migrate Firestore content (run once)" -> Run workflow -> enter your Cloudinary upload preset.
+# Copies your live Firestore content into /content, moves images to Cloudinary, and commits the result.
+# Afterwards run "Build and deploy" once from the Actions tab.
+
+on:
+  workflow_dispatch:
+    inputs:
+      preset:
+        description: Cloudinary unsigned upload preset name
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node tools/export-firestore.mjs
+        env:
+          CLOUD: ah3gyeeq
+          PRESET: ${{ inputs.preset }}
+      - name: Commit content
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content
+          git diff --staged --quiet && echo "nothing changed" || git commit -m "Import content from Firestore" && git push

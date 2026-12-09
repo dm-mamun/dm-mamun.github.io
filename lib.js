@@ -1,31 +1,6 @@
 // ===== Shared data layer + rendering helpers =====
-import { defaults, ready, firebaseConfig } from "./data.js";
-export { defaults, ready };
-
-const B = "https://www.gstatic.com/firebasejs/10.12.2/";
-let _core, _auth;
-
-// Public pages only need app + firestore. Auth is loaded on demand (admin only).
-export const core = () => (_core ||= (async () => {
-  const [a, f] = await Promise.all([import(B + "firebase-app.js"), import(B + "firebase-firestore.js")]);
-  const app = a.initializeApp(firebaseConfig);
-  return { app, db: f.getFirestore(app), f };
-})());
-export const F = () => (_auth ||= (async () => {
-  const c = await core(), u = await import(B + "firebase-auth.js");
-  return { ...c, auth: u.getAuth(c.app), u };
-})());
-export const fb = F; // backwards compatible
-
-/** Firebase Storage, loaded on demand (admin only). `bucket` may be empty to use the configured one. */
-let _st;
-export function storage(bucket) {
-  return _st ||= (async () => {
-    const c = await core(), g = await import(B + "firebase-storage.js");
-    const b = String(bucket || firebaseConfig.storageBucket || "").trim().replace(/^gs:\/\//, "");
-    return { ...c, g, st: b ? g.getStorage(c.app, "gs://" + b) : g.getStorage(c.app) };
-  })();
-}
+import { defaults, ready, config } from "./data.js";
+export { defaults, ready, config };
 
 // ---------- escaping ----------
 export const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -95,36 +70,43 @@ export function swr(key, fetcher, render) {
 }
 
 // ---------- data ----------
+// Content lives in /content/*.json (built from the repo by tools/prerender.mjs, edited through /admin/).
 // These throw on a network failure on purpose: swr() then keeps whatever is already
 // on screen (prerendered HTML), and the page renderers fall back to data.js defaults.
+const j = async p => { const r = await fetch(p, { cache: "no-cache" }); if (!r.ok) throw new Error(p + ": HTTP " + r.status); return r.json(); };
 export async function fetchMain() {
-  if (!ready) return defaults;
-  const { db, f } = await core();
-  const s = await f.getDoc(f.doc(db, "portfolio", "main"));
-  return s.exists() ? s.data() : defaults;
+  try { return await j("/content/main.json"); } catch { return defaults; }
 }
-const sortTs = a => a.sort((x, y) => (y.ts || 0) - (x.ts || 0));
 export async function fetchList(c, n) {
-  const fallback = () => (defaults[c] || []).map(x => ({ ...x })).slice(0, n || 99);
-  if (!ready) return fallback();
-  const { db, f } = await core();
-  if (n) { // small, fast query for home-page previews
-    try {
-      const s = await f.getDocs(f.query(f.collection(db, c), f.orderBy("ts", "desc"), f.limit(n)));
-      if (s.size) return s.docs.map(x => ({ ...x.data(), id: x.id }));
-    } catch { }
-  }
-  const s = await f.getDocs(f.collection(db, c));
-  const a = sortTs(s.docs.map(x => ({ ...x.data(), id: x.id })));
-  return a.length ? (n ? a.slice(0, n) : a) : fallback();
+  let a;
+  try { a = await j(`/content/${c}.json`); } catch { a = (defaults[c] || []).map(x => ({ ...x })); }
+  a = a.slice().sort((x, y) => (y.ts || 0) - (x.ts || 0));
+  return n ? a.slice(0, n) : a;
 }
-export async function getOne(c, id) {
-  if (!ready) return null;
-  const { db, f } = await core();
-  const s = await f.getDoc(f.doc(db, c, id));
-  return s.exists() ? { ...s.data(), id } : null;
+/** key may be an id or a full slug ("title-id"). */
+export async function getOne(c, key) {
+  const a = await fetchList(c);
+  return a.find(x => x.id === key) || a.find(x => key.endsWith("-" + x.id)) || a.find(x => key.startsWith(x.id + "-")) || null;
 }
-export async function send(m) { const { db, f } = await core(); await f.addDoc(f.collection(db, "messages"), { ...m, ts: Date.now() }); }
+/** Contact form -> Web3Forms (free; emails you). Throws if no key is configured or the request fails. */
+export async function send(m) {
+  if (!config.formKey) throw new Error("no form key");
+  const r = await fetch("https://api.web3forms.com/submit", {
+    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ access_key: config.formKey, subject: "Portfolio message from " + m.name, name: m.name, email: m.email, message: m.message })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || d.success === false) throw new Error(d.message || "HTTP " + r.status);
+}
+
+// ---------- images (Cloudinary) ----------
+/** Insert delivery transformations into a Cloudinary URL: auto format + quality + max width. Other URLs pass through. */
+export const img = (u, w) => {
+  u = String(u || "");
+  const m = u.match(/^(https?:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(.*)$/);
+  if (!m || /^(?:[a-z]{1,3}_[^/,]+,?)+\//.test(m[2]) ) return u;
+  return m[1] + `f_auto,q_auto${w ? ",w_" + w + ",c_limit" : ""}/` + m[2];
+};
 
 // ---------- rendering ----------
 export const chips = t => t ? `<div class="chips">${String(t).split(",").filter(x => x.trim()).map(x => `<span class="chip">${e(x.trim())}</span>`).join("")}</div>` : "";
@@ -132,7 +114,7 @@ const sub = (c, x) => (c === "research" ? [x.status, x.venue] : c === "certifica
 export const slugify = t => String(t || "").toLowerCase().normalize("NFKD")
   .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 60);
 /** Readable, stable URL for one item. The id is kept as the last segment so /404.html can recover it. */
-export const itemSlug = x => { const s = slugify(x.title); return s ? s + "-" + x.id : String(x.id); };
+export const itemSlug = x => { const s = slugify(x.title); return !s || s === x.id ? String(x.id) : s + "-" + x.id; };
 export const itemURL = (c, x) => META[c].path + itemSlug(x) + "/";
 
 // ---------- generated cover art ----------
@@ -166,7 +148,7 @@ export function coverSVG(title) {
 export function card(c, x) {
   const href = c === "press" ? (x.link ? U(x.link) : "") : (c === "gallery" ? "" : (x.id ? itemURL(c, x) : ""));
   const img = x.image
-    ? `<div class="im"><img loading="lazy" decoding="async" src="${U(x.image)}" alt="" onerror="this.remove()"></div>`
+    ? `<div class="im"><img loading="lazy" decoding="async" src="${U(img(x.image, 640))}" alt="" onerror="this.remove()"></div>`
     : (c === "press" ? "" : `<div class="im">${coverSVG(x.title)}</div>`);
   const meta = [x.date, ...sub(c, x)].filter(Boolean).join(" · ");
   const open = href ? `a href="${href}"${c === "press" ? ' target="_blank" rel="noopener"' : ""}` : "div";
@@ -181,14 +163,14 @@ export function detail(c, x) {
   const btn = [x.link, x.link2].map((l, i) => l && L[i] ? `<a class="btn ${i ? "" : "p"}" href="${U(l)}" target="_blank" rel="noopener">${L[i]}</a>` : "").join("");
   return `<article class="w art"><a class="back" href="${META[c].path}">← All ${META[c].label.toLowerCase()}</a>
    <div class="d">${e(meta + rt)}</div><h1>${e(x.title)}</h1>${x.authors ? `<p class="auth">${e(x.authors)}</p>` : ""}${chips(x.tags)}
-   ${x.image ? `<img class="cov" src="${U(x.image)}" alt="${e(x.title)}" decoding="async">` : ""}
+   ${x.image ? `<img class="cov" src="${U(img(x.image, 1200))}" alt="${e(x.title)}" decoding="async">` : ""}
    ${x.desc ? `<p class="lead">${e(x.desc)}</p>` : ""}<div class="md">${md(x.content)}</div>${btn ? `<div class="cta">${btn}</div>` : ""}</article>`;
 }
 
 // Small Markdown: headings, bold/italic, lists, quotes, code, links, images, YouTube
 export function md(s) {
   const inl = t => t
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, b) => `<img loading="lazy" decoding="async" src="${U(b.replace(/&amp;/g, "&"))}" alt="${a}">`)
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, a, b) => `<img loading="lazy" decoding="async" src="${U(img(b.replace(/&amp;/g, "&"), 1200))}" alt="${a}">`)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, a, b) => `<a href="${U(b.replace(/&amp;/g, "&"))}" target="_blank" rel="noopener">${a}</a>`)
     .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<i>$1</i>").replace(/`([^`]+)`/g, "<code>$1</code>");
   let o = "", ul = false, code = false, para = [];

@@ -1,7 +1,8 @@
 # dm-mamun.github.io
 
 Personal portfolio of **Md. Mamun Ahmed** — Electrical & Electronic Engineer (robotics, embedded systems, automation).
-Plain HTML, CSS and ES modules. Content is loaded live from Firebase Firestore and edited from `/admin.html`.
+Plain HTML, CSS and ES modules. Content is JSON files in `/content`, edited from `/admin/` (Sveltia CMS, commits to GitHub);
+images live on Cloudinary. No database, no server.
 
 ## Structure
 
@@ -20,7 +21,7 @@ Plain HTML, CSS and ES modules. Content is loaded live from Firebase Firestore a
 /achievements/         Achievements & activities
 /testimonials/         Testimonials
 /contact/              Contact details + message form
-/admin.html            Control panel (Firebase email/password login)
+/admin/                Content manager (Sveltia CMS, GitHub sign-in)
 /404.html              Not found
 /page.html             Legacy redirect for old ?c=…&id=… links
 ```
@@ -41,74 +42,55 @@ Shared files: `lib.js` (Firebase + data + cache + rendering helpers), `ui.js` (s
 
 Every page is a thin HTML shell that calls one function from `ui.js`, so the nav, footer and card styling live in one place.
 
-## Speed
+## Content and editing
 
-* **Per-page loading** — a page only reads what it shows. The old single page pulled six collections on every visit; the new home page reads the main document plus three small `orderBy(ts) + limit()` queries.
-* **Stale-while-revalidate cache** — every fetch is cached in `sessionStorage`. Going back to a page you already visited renders instantly from cache, then quietly refreshes if the data changed.
-* **Firebase Auth is no longer loaded on public pages** — only `firebase-app` + `firebase-firestore`. Auth loads on `admin.html` only.
-* `preconnect` to Firebase hosts, `modulepreload` for the three modules, `content-visibility` on card grids, lazy + async image decoding.
-* Network failures fall back to the defaults in `data.js` instead of a blank page.
+```
+content/main.json                 profile, stats, services, skills, experience, education, achievements, testimonials
+content/<collection>/<slug>.json  one file per project / post / research / certificate / press / gallery item
+```
+`<collection>` is one of `projects posts research certificates press gallery`. The file name is the item's id and its URL
+(`/projects/<slug>/`). Order is set by the `published` field (newest first).
+
+Edit in `/admin/` (it commits to GitHub; the Actions workflow rebuilds and publishes in about a minute) or edit the JSON by hand.
+`node tools/prerender.mjs dist` builds locally into `dist/`; it also writes the aggregated `dist/content/*.json` the browser reads.
+
+### One-time setup
+1. **Cloudinary** (free, no card): create an account, then
+   * Settings → Upload → *Add upload preset*: signing mode **Unsigned**, folder `portfolio` (only needed for the migration script below).
+   * Settings → API Keys: copy the **API key** (public; never use the API secret anywhere on this site).
+   * Put the **cloud name** in `data.js` (`config.cloudName`, optional) and cloud name + API key in `admin/config.yml`.
+2. **CMS login**: `admin/config.yml` → check `backend.repo`. Open `/admin/` and choose *Sign in with token* using a GitHub
+   fine-grained personal access token (repo access: this repository only, permission *Contents: read and write*).
+   Or deploy [sveltia-cms-auth](https://github.com/sveltia/sveltia-cms-auth) and set `base_url` under `backend` for OAuth sign-in.
+3. **Contact form**: get a free access key at web3forms.com (messages are emailed to you) and put it in `data.js` → `config.formKey`.
+   Until then the form opens the visitor's mail app instead.
+4. **Pages**: repository → Settings → Pages → Source: **GitHub Actions**.
+
+### Migrating from Firestore (once)
+```bash
+CLOUD=<cloud name> PRESET=<upload preset> node tools/export-firestore.mjs
+```
+Copies every document into `content/`, uploads embedded / Firebase-hosted images to Cloudinary and rewrites their URLs. Without
+network access to Firestore, `node tools/seed-content.mjs` seeds `content/` from the defaults in `data.js`.
+After checking the result you can delete the Firebase project.
 
 ### Images
-By default an uploaded image is resized in the browser and stored as a data URL **inside** the Firestore document,
-which makes documents heavy. To avoid that:
+Pick images through the CMS image field (it opens the Cloudinary library). The site adds `f_auto,q_auto,w_…` to Cloudinary URLs
+at render time (`img()` in `lib.js`), so you can upload originals: visitors get WebP/AVIF at the right size.
 
-1. Firebase console → **Storage** → Get started (the free Spark plan is enough).
-2. Copy the bucket name it shows (e.g. `mamungithubio.firebasestorage.app`).
-3. Paste it into **Admin → Profile → Image storage bucket** and save.
-4. Publish `storage.rules` (console → Storage → Rules), with your UID filled in.
+## Speed
 
-From then on every upload goes to Storage and only the URL is saved — documents stay small, images are cached by the
-browser, and the admin panel shows the upload size. Existing data-URL images keep working; re-upload them to move
-them across. If the upload fails for any reason the panel falls back to the old behaviour and tells you.
+* Static JSON from the same origin (cached by the CDN) instead of database queries; stale-while-revalidate cache in `sessionStorage`.
+* Every page is prerendered, so first paint needs no JavaScript; the browser skips re-rendering when the fetched data matches the build.
+* No web fonts, `content-visibility` on card grids, lazy images, Cloudinary-optimised sizes.
 
 ## Adding a new section
-1. Add the collection to `COLS` in `admin.html` and to `META` in `lib.js` (label, title, sub, path).
+1. Add the collection to `COLLECTIONS` in `tools/prerender.mjs` and to `META` in `lib.js` (label, title, sub, path), plus a collection in `admin/config.yml`.
 2. Copy an existing folder (e.g. `research/`) and change the title, description and the `listPage(...)` arguments.
 3. Add the path to `NAV` or `MORE` in `ui.js` and to `sitemap.xml`.
 
-## Security rules
-
-`firestore.rules` and `storage.rules` hold the rules this site expects: content readable by anyone, writable only by you,
-and the contact form able to *create* a message (max 2 000 characters, four fields) and nothing else.
-
-Before deploying them, open **Firebase console → Authentication → Users**, copy your admin account's
-**User UID**, and replace `PASTE_YOUR_UID_HERE` in the file. Then **Firestore Database → Rules → paste → Publish**.
-
-Do not simplify the owner check to `request.auth != null`: with Email/Password sign-in enabled, anyone who
-reads the public config in `data.js` can register an account, and would then pass that check.
-
-## Prerendering and deployment
-
-The site renders in the browser, which means crawlers and link previews (Facebook, LinkedIn, WhatsApp)
-would otherwise see an empty page. `tools/prerender.mjs` reads the live content through the public
-Firestore REST API and writes it into static HTML:
-
-* real content, titles, descriptions, canonical URLs and OG tags baked into every page;
-* **one real URL per item** — `/projects/project-lotus-mars-rover-a1/`, `/blog/<slug>-<id>/` and so on;
-* `sitemap.xml` with every item, and `feed.xml` (RSS) for the blog;
-* a hash of the data in each page, so when the browser's fetch returns the same content it skips
-  re-rendering entirely — no flash, no wasted work.
-
-The browser still reads Firestore on every visit, so anything saved in `/admin.html` is live immediately;
-the build only affects the first paint and what non-JavaScript crawlers see.
-
-```bash
-node tools/prerender.mjs dist    # build locally into dist/
-npx serve dist                   # (or: python3 -m http.server --directory dist)
-```
-
-If Firestore is unreachable the build still succeeds, using the defaults in `data.js`.
-
-### Deployment
-`.github/workflows/deploy.yml` builds and publishes on every push, four times a day (so admin edits get
-baked in), and on demand from the **Actions** tab.
-
-**One-time setup:** repository → **Settings → Pages → Build and deployment → Source: "GitHub Actions"**
-(not "Deploy from a branch"). Until that is switched, Pages keeps serving the raw files from the branch —
-the site works, but without prerendering.
-
-### Item URLs
-An item's URL is `slug-of-the-title` + `-` + its Firestore id. Renaming an item changes its URL; the old
-one then falls through to `404.html`, which reads the id from the last segment and redirects to the
-client-rendered `item.html?id=…`, so shared links keep working either way.
+## Prerendering
+`tools/prerender.mjs` bakes real content, titles, descriptions, canonical URLs and OG tags into every page (crawlers and link
+previews see it), creates one URL per item, `sitemap.xml` and `feed.xml`, and embeds a hash so the browser skips re-rendering
+identical data. An item renamed in the CMS gets a new file name and URL; old links fall through to `404.html`, which redirects to
+`item.html?id=…` where the id is matched by prefix/suffix.

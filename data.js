@@ -1,8 +1,14 @@
-// ===== 1. PASTE YOUR FIREBASE CONFIG HERE (see setup steps). Leave empty to use the default content below. =====
-export const firebaseConfig = { apiKey: "AIzaSyB-GA2Zt05HeAFoYRq9M6xOc7QAqHqu5Ak", authDomain: "mamungithubio.firebaseapp.com", projectId: "mamungithubio", appId: "1:242539222683:web:7623d33870bcf95bdf183e" };
+// ===== 1. Site settings =====
+// Contact form: create a free access key at https://web3forms.com (it emails messages to you) and paste it here.
+// Leave empty to fall back to opening the visitor's mail app.
+export const config = {
+  formKey: "3db6d54d-6ea3-4199-bc6e-dfb11328c33b",
+  // Cloudinary cloud name (Cloudinary dashboard -> top left). Used to optimise images on the fly.
+  cloudName: "ah3gyeeq"
+};
+export const ready = true;
 
-
-// ===== 2. Default content (taken from your CV). Used until you save from the admin panel. =====
+// ===== 2. Default content (taken from your CV). Used only if content/*.json cannot be loaded. =====
 export const defaults = {
   profile: {
     name: "Md. Mamun Ahmed",
@@ -39,20 +45,3 @@ export const defaults = {
     { text: "Workshop Instructor: PCB Design, Line Following Robot, Basic Electronics & Robotics", date: "2025 – 2026" }
   ]
 };
-
-// ===== Firebase helpers =====
-const B = "https://www.gstatic.com/firebasejs/10.12.2/";
-export const ready = !!firebaseConfig.apiKey;
-export async function fb() {
-  const [a, f, u] = await Promise.all([import(B + "firebase-app.js"), import(B + "firebase-firestore.js"), import(B + "firebase-auth.js")]);
-  const app = a.initializeApp(firebaseConfig);
-  return { db: f.getFirestore(app), auth: u.getAuth(app), f, u };
-}
-export async function load() {
-  if (!ready) return defaults;
-  try {
-    const { db, f } = await fb();
-    const s = await f.getDoc(f.doc(db, "portfolio", "main"));
-    return s.exists() ? { ...defaults, ...s.data() } : defaults;
-  } catch (e) { return defaults; }
-}

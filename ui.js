@@ -2,8 +2,8 @@
 // Every HTML-producing function here is pure, so tools/prerender.mjs can import this
 // file in Node and generate exactly the markup the browser would generate.
 import {
-  defaults, ready, SEED, META, e, U, md, chips, card, detail, itemURL,
-  swr, fetchMain, fetchList, getOne, send, initTheme, reveal
+  defaults, ready, config, SEED, META, e, U, md, chips, card, detail, itemURL,
+  swr, fetchMain, fetchList, getOne, send, initTheme, reveal, img
 } from "./lib.js";
 
 export const NAV = [["/", "Home"], ["/about/", "About"], ["/projects/", "Projects"], ["/research/", "Research"], ["/experience/", "Experience"], ["/blog/", "Blog"], ["/contact/", "Contact"]];
@@ -106,7 +106,7 @@ export const SECTION = {
   testimonials: d => {
     const t = arr(d, "testimonials");
     return header("What people say", "Words from supervisors, teammates and collaborators.", "", "/testimonials") +
-      (t.length ? `<div class="w"><div class="tg">${t.map(x => `<div class="card tc rv"><p>“${e(x.text)}”</p><div class="who">${x.photo ? `<img src="${U(x.photo)}" alt="" loading="lazy">` : `<div class="av">${e((x.name || "?")[0])}</div>`}<div><b>${e(x.name)}</b><small>${e(x.role)}</small></div></div></div>`).join("")}</div></div>` : empty("Nothing here yet."));
+      (t.length ? `<div class="w"><div class="tg">${t.map(x => `<div class="card tc rv"><p>“${e(x.text)}”</p><div class="who">${x.photo ? `<img src="${U(img(x.photo, 160))}" alt="" loading="lazy">` : `<div class="av">${e((x.name || "?")[0])}</div>`}<div><b>${e(x.name)}</b><small>${e(x.role)}</small></div></div></div>`).join("")}</div></div>` : empty("Nothing here yet."));
   },
   contact: d => {
     const p = d.profile || {};
@@ -125,7 +125,7 @@ export const SECTION = {
 };
 
 export const tagsOf = items => [...new Set(items.flatMap(x => String(x.tags || "").split(",").map(t => t.trim()).filter(Boolean)))].sort();
-export const galleryHTML = items => `<div class="w"><div class="gal">${items.map(x => `<figure class="rv" data-s="${U(x.image)}" data-c="${e(x.title)}"><img loading="lazy" decoding="async" src="${U(x.image)}" alt="${e(x.title)}">${x.title ? `<figcaption>${e(x.title)}</figcaption>` : ""}</figure>`).join("")}</div></div>`;
+export const galleryHTML = items => `<div class="w"><div class="gal">${items.map(x => `<figure class="rv" data-s="${U(img(x.image, 1600))}" data-c="${e(x.title)}"><img loading="lazy" decoding="async" src="${U(img(x.image, 640))}" alt="${e(x.title)}">${x.title ? `<figcaption>${e(x.title)}</figcaption>` : ""}</figure>`).join("")}</div></div>`;
 
 export function LIST_HTML(c, items) {
   const m = META[c];
@@ -151,7 +151,7 @@ export function HERO_HTML(d) {
     <h1>${e(p.name)}</h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
     <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${U(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
     <div class="soc">${socHTML(p)}</div></div>
-    <div class="hp rv in">${p.photo ? `<img src="${U(p.photo)}" alt="${e(p.name)}" fetchpriority="high">` : `<div class="ini">${e(ini)}</div>`}</div></header>
+    <div class="hp rv in">${p.photo ? `<img src="${U(img(p.photo, 480))}" alt="${e(p.name)}" fetchpriority="high">` : `<div class="ini">${e(ini)}</div>`}</div></header>
     ${stats.length ? `<div class="w"><div class="stats">${stats.map(s => `<div class="st rv"><b>${e(s.value)}</b><span>${e(s.label)}</span></div>`).join("")}</div></div>` : ""}
     ${p.now ? `<div class="w"><div class="now rv"><b>Currently</b><span>${e(p.now)}</span></div></div>` : ""}`;
 }
@@ -202,7 +202,7 @@ export function itemPage(active, c) {
   // /projects/<slug>-<id>/ when prerendered, ?id=<id> as a fallback
   const q = new URLSearchParams(location.search).get("id");
   const seg = location.pathname.replace(/\/+$/, "").split("/").pop();
-  const id = q || (seg && seg !== "item.html" ? seg.split("-").pop() : "");
+  const id = q || (seg && seg !== "item.html" ? seg : "");
   if (!id) { location.replace(META[c].path); return; }
   swr("main", fetchMain, (d, o = {}) => { if (d && !o.pre) hydrate(d); });
   swr("item:" + c + ":" + id, () => getOne(c, id), (x, o = {}) => {
@@ -247,7 +247,7 @@ function wireForm(p) {
     ev.preventDefault();
     const f = new FormData(cf); if (f.get("website")) return;
     const m = { name: f.get("name").trim(), email: f.get("email").trim(), message: f.get("message").trim() };
-    if (!ready) { location.href = `mailto:${p.email}?subject=${encodeURIComponent("Message from " + m.name)}&body=${encodeURIComponent(m.message + "\n\n" + m.email)}`; return; }
+    if (!config.formKey) { location.href = `mailto:${p.email}?subject=${encodeURIComponent("Message from " + m.name)}&body=${encodeURIComponent(m.message + "\n\n" + m.email)}`; return; }
     try { if (Date.now() - (+localStorage.getItem("ls") || 0) < 30000) { cs.textContent = "Please wait a moment before sending again."; return; } } catch { }
     const b = cf.querySelector("button"); b.disabled = true; cs.textContent = "Sending…";
     try { await send(m); cf.reset(); cs.textContent = "Thank you! Your message has been sent."; try { localStorage.setItem("ls", Date.now()); } catch { } }

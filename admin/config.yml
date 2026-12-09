@@ -1,0 +1,224 @@
+# Sveltia CMS configuration. Open /admin/ and sign in with GitHub.
+# SETUP: set `repo` below, and the Cloudinary cloud_name / api_key (api_key is public, not the secret).
+backend:
+  name: github
+  repo: dm-mamun/dm-mamun.github.io
+  branch: main
+
+# Images are hosted on Cloudinary; the repo only stores their URLs.
+media_library:
+  name: cloudinary
+  output_filename_only: false
+  config:
+    cloud_name: ah3gyeeq
+    api_key: 211667364594323
+
+# Required by the CMS even though uploads go to Cloudinary.
+media_folder: images/uploads
+public_folder: /images/uploads
+
+collections:
+  - name: projects
+    label: "Projects"
+    folder: content/projects
+    extension: json
+    format: json
+    create: true
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}}"
+    sortable_fields: [published, title]
+    fields:
+      - { name: title, label: "Title", widget: string }
+      - { name: date, label: "Date (e.g. March 2026)", widget: string, required: false }
+      - { name: desc, label: "Short summary (cards)", widget: text }
+      - { name: image, label: "Cover image", widget: image, required: false }
+      - { name: tags, label: "Tags (comma separated)", widget: string, required: false }
+      - { name: link, label: "Project / demo link", widget: string, required: false }
+      - { name: link2, label: "Source code link", widget: string, required: false }
+      - { name: content, label: "Full details (Markdown)", widget: markdown, required: false }
+      - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
+  - name: posts
+    label: "Blog"
+    folder: content/posts
+    extension: json
+    format: json
+    create: true
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}}"
+    sortable_fields: [published, title]
+    fields:
+      - { name: title, label: "Title", widget: string }
+      - { name: date, label: "Date", widget: string, required: false }
+      - { name: desc, label: "Short summary", widget: text }
+      - { name: image, label: "Cover image", widget: image, required: false }
+      - { name: tags, label: "Tags (comma separated)", widget: string, required: false }
+      - { name: content, label: "Post (Markdown)", widget: markdown }
+      - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
+  - name: research
+    label: "Research"
+    folder: content/research
+    extension: json
+    format: json
+    create: true
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}}"
+    sortable_fields: [published, title]
+    fields:
+      - { name: title, label: "Paper title", widget: string }
+      - { name: status, label: "Status", widget: select, options: ["Published","Under review","Ongoing","Unpublished"], required: false }
+      - { name: venue, label: "Journal / conference", widget: string, required: false }
+      - { name: authors, label: "Authors", widget: string, required: false }
+      - { name: date, label: "Year / date", widget: string, required: false }
+      - { name: desc, label: "Abstract", widget: text, required: false }
+      - { name: tags, label: "Keywords (comma separated)", widget: string, required: false }
+      - { name: link, label: "Paper / DOI link", widget: string, required: false }
+      - { name: link2, label: "PDF link", widget: string, required: false }
+      - { name: content, label: "Extra details (Markdown)", widget: markdown, required: false }
+      - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
+  - name: certificates
+    label: "Certificates"
+    folder: content/certificates
+    extension: json
+    format: json
+    create: true
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}}"
+    sortable_fields: [published, title]
+    fields:
+      - { name: title, label: "Certificate name", widget: string }
+      - { name: kind, label: "Type", widget: select, options: ["Course","Skill","Training","Award"], required: false }
+      - { name: issuer, label: "Issued by", widget: string, required: false }
+      - { name: date, label: "Date", widget: string, required: false }
+      - { name: desc, label: "Notes", widget: text, required: false }
+      - { name: image, label: "Certificate image", widget: image, required: false }
+      - { name: link, label: "Verification link", widget: string, required: false }
+      - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
+  - name: gallery
+    label: "Gallery"
+    folder: content/gallery
+    extension: json
+    format: json
+    create: true
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}}"
+    sortable_fields: [published, title]
+    fields:
+      - { name: title, label: "Caption", widget: string, required: false }
+      - { name: date, label: "Date", widget: string, required: false }
+      - { name: image, label: "Photo", widget: image }
+      - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
+  - name: press
+    label: "Press"
+    folder: content/press
+    extension: json
+    format: json
+    create: true
+    slug: "{{slug}}"
+    identifier_field: title
+    summary: "{{title}}"
+    sortable_fields: [published, title]
+    fields:
+      - { name: title, label: "Headline", widget: string }
+      - { name: outlet, label: "Newspaper / channel / site", widget: string, required: false }
+      - { name: date, label: "Date", widget: string, required: false }
+      - { name: desc, label: "Short note", widget: text, required: false }
+      - { name: image, label: "Thumbnail", widget: image, required: false }
+      - { name: link, label: "Link to the coverage", widget: string }
+      - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
+  - name: site
+    label: "Site pages"
+    files:
+      - name: main
+        label: "Profile & page content"
+        file: content/main.json
+        format: json
+        fields:
+          - name: profile
+            label: Profile
+            widget: object
+            fields:
+              - { name: name, label: "Name", widget: string }
+              - { name: title, label: "Headline", widget: string }
+              - { name: bio, label: "Short bio (top of home page)", widget: text }
+              - { name: about, label: "About me (longer, Markdown)", widget: markdown, required: false }
+              - { name: photo, label: "Your photo", widget: image, required: false }
+              - { name: email, label: "Email", widget: string, required: false }
+              - { name: phone, label: "Phone / WhatsApp", widget: string, required: false }
+              - { name: availability, label: "Availability badge", widget: string, required: false }
+              - { name: now, label: "Currently working on", widget: text, required: false }
+              - { name: location, label: "Location badge", widget: string, required: false }
+              - { name: address, label: "Full address", widget: string, required: false }
+              - { name: cv, label: "CV link (PDF URL or file path)", widget: string, required: false }
+              - { name: github, label: "GitHub URL", widget: string, required: false }
+              - { name: linkedin, label: "LinkedIn URL", widget: string, required: false }
+              - { name: facebook, label: "Facebook URL", widget: string, required: false }
+              - { name: instagram, label: "Instagram URL", widget: string, required: false }
+              - { name: youtube, label: "YouTube URL", widget: string, required: false }
+              - { name: x, label: "X (Twitter) URL", widget: string, required: false }
+          - name: stats
+            label: "Highlight numbers"
+            widget: list
+            required: false
+            summary: "{{value}} {{label}}"
+            fields:
+              - { name: value, label: "Number (e.g. 12+)", widget: string }
+              - { name: label, label: "Label", widget: string }
+          - name: services
+            label: "Services (What I do)"
+            widget: list
+            required: false
+            summary: "{{title}}"
+            fields:
+              - { name: title, label: "Service", widget: string }
+              - { name: desc, label: "Description", widget: text, required: false }
+          - name: skills
+            label: "Skills"
+            widget: list
+            required: false
+            summary: "{{group}}"
+            fields:
+              - { name: group, label: "Group", widget: string }
+              - { name: items, label: "Items (comma separated)", widget: string }
+          - name: experience
+            label: "Experience"
+            widget: list
+            required: false
+            summary: "{{role}} – {{org}}"
+            fields:
+              - { name: role, label: "Role", widget: string }
+              - { name: org, label: "Organization", widget: string }
+              - { name: date, label: "Date", widget: string, required: false }
+              - { name: desc, label: "Description", widget: text, required: false }
+          - name: education
+            label: "Education"
+            widget: list
+            required: false
+            summary: "{{degree}}"
+            fields:
+              - { name: degree, label: "Degree / certificate", widget: string }
+              - { name: school, label: "Institution", widget: string }
+              - { name: date, label: "Years", widget: string, required: false }
+              - { name: detail, label: "Result / note", widget: string, required: false }
+          - name: achievements
+            label: "Achievements"
+            widget: list
+            required: false
+            summary: "{{text}}"
+            fields:
+              - { name: text, label: "Achievement", widget: string }
+              - { name: date, label: "Date", widget: string, required: false }
+          - name: testimonials
+            label: "Testimonials"
+            widget: list
+            required: false
+            summary: "{{name}}"
+            fields:
+              - { name: name, label: "Name", widget: string }
+              - { name: role, label: "Role / organization", widget: string, required: false }
+              - { name: text, label: "What they said", widget: text }
+              - { name: photo, label: "Photo", widget: image, required: false }
