@@ -32,7 +32,7 @@ export function footHTML(p = {}, name = NAME) {
     <div><b>${e(name)}</b><p class="fb" id="fbio">${e(p.title || "Electrical & Electronic Engineer · Robotics, embedded systems and automation.")}</p><div class="soc" id="fsoc">${socHTML(p)}</div></div>
     <div><h4>Explore</h4>${NAV.slice(1).map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>
     <div><h4>More</h4>${MORE.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div></div>
-    <div class="fc">© ${new Date().getFullYear()} ${e(name)} · <a href="/contact/">Get in touch</a></div>`;
+    <div class="fc">© ${new Date().getFullYear()} ${e(name)}. All rights reserved. · <a href="/contact/">Get in touch</a></div>`;
 }
 
 export function shell(active) {
