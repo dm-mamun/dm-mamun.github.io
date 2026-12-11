@@ -6,6 +6,8 @@ export { defaults, ready, config };
 export const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const U = s => { s = String(s || "").trim(); if (/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "https://" + s; return /^(https?:\/\/|data:image\/|mailto:|tel:|\/)/i.test(s) || !/^[a-z]+:/i.test(s) ? e(s) : "#"; };
 
+export const CVU = s => { s = String(s || "").trim(); if (!s) return "#"; if (!/^([a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(s) && !/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "/" + s; return U(encodeURI(decodeURI(s))); };
+
 // ---------- static seed ----------
 export const SEED = {
   stats: [{ value: "12+", label: "National competitions" }, { value: "92.6%", label: "BCI model accuracy" }, { value: "7+", label: "Teams mentored" }, { value: "6th", label: "World rank, ARC 2026" }],

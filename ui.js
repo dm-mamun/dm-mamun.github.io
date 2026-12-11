@@ -2,7 +2,7 @@
 // Every HTML-producing function here is pure, so tools/prerender.mjs can import this
 // file in Node and generate exactly the markup the browser would generate.
 import {
-  defaults, ready, config, SEED, META, e, U, md, chips, card, detail, itemURL,
+  defaults, ready, config, SEED, META, e, U, CVU, md, chips, card, detail, itemURL,
   swr, fetchMain, fetchList, getOne, send, initTheme, reveal, img
 } from "./lib.js";
 
@@ -75,7 +75,7 @@ export const SECTION = {
           ${(p.address || p.location) ? `<div class="card ic"><span>Location</span><b>${e(p.address || p.location)}</b></div>` : ""}
           ${p.email ? `<div class="card ic"><span>Email</span><a href="mailto:${e(p.email)}">${e(p.email)}</a></div>` : ""}
           ${p.availability ? `<div class="card ic"><span>Availability</span><b>${e(p.availability)}</b></div>` : ""}
-          ${p.cv ? `<p><a class="btn p" href="${U(p.cv)}" target="_blank" rel="noopener">Download CV</a></p>` : ""}
+          ${p.cv ? `<p><a class="btn p" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV</a></p>` : ""}
           <div class="soc">${socHTML(p)}</div>
         </aside></div></div>`;
   },
@@ -149,7 +149,7 @@ export function HERO_HTML(d) {
     <p class="eyebrow">Portfolio · ${new Date().getFullYear()}</p>
     ${p.location ? `<span class="badge">${e(p.location)}</span>` : ""}${p.availability ? `<span class="badge av"><i></i>${e(p.availability)}</span>` : ""}
     <h1>${e(p.name)}</h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
-    <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${U(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
+    <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
     <div class="soc">${socHTML(p)}</div></div>
     <div class="hp rv in">${p.photo ? `<img src="${U(img(p.photo, 480))}" alt="${e(p.name)}" fetchpriority="high">` : `<div class="ini">${e(ini)}</div>`}</div></header>
     ${stats.length ? `<div class="w"><div class="stats">${stats.map(s => `<div class="st rv"><b>${e(s.value)}</b><span>${e(s.label)}</span></div>`).join("")}</div></div>` : ""}
