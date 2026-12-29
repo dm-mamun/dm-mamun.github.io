@@ -1,13 +1,13 @@
 # dm-mamun.github.io
 
-Personal portfolio of **Md. Mamun Ahmed** — Electrical & Electronic Engineer (robotics, embedded systems, automation).
+Personal portfolio of **Md. Mamun Ahmed** — Embedded Systems & Robotics Engineer.
 Plain HTML, CSS and ES modules. Content is JSON files in `/content`, edited from `/admin/` (Sveltia CMS, commits to GitHub);
 images live on Cloudinary. No database, no server.
 
 ## Structure
 
 ```
-/                      Home  (hero, stats, previews of projects / blog / research)
+/                      Home  (hero + expertise, stats, featured projects, research, experience, skills, contact)
 /about/                About me
 /services/             What I do
 /projects/             Projects list      → /projects/item.html?id=…
@@ -30,9 +30,8 @@ images live on Cloudinary. No database, no server.
 
 A technical/engineering system rather than a generic template: one accent colour, monospace for all data
 (dates, tags, stats, labels), 1px rules instead of shadows, 6px corners, and a faint graph-paper grid behind
-the page. Section headings on the home page are numbered through a CSS counter. **No web fonts are loaded** —
-Inter and a monospace face are used if present locally, with system fallbacks, so the design costs nothing in
-network time.
+the page. Type is IBM Plex Sans + Plex Mono, self-hosted in `/fonts` (five small woff2 files, two preloaded, `font-display:swap`).
+Stats and project facts use an engineering-drawing title-block style (ruled cells, label above value).
 
 Items with no cover image get a generated circuit-trace plate (`coverSVG` in `lib.js`), derived deterministically
 from the title, drawn in the theme's own colours. Add a real image in the admin panel and it replaces the plate.
@@ -78,11 +77,31 @@ After checking the result you can delete the Firebase project.
 Pick images through the CMS image field (it opens the Cloudinary library). The site adds `f_auto,q_auto,w_…` to Cloudinary URLs
 at render time (`img()` in `lib.js`), so you can upload originals: visitors get WebP/AVIF at the right size.
 
+## Publishing rules (handled by the build)
+
+* **Featured** (projects): ticked items appear on the home page; with none ticked, the newest three do.
+* **Draft** (projects, posts, research): the file stays in the repo but is not built or listed.
+* **Empty sections** (no blog posts, press, gallery items or testimonials) are left out of the menu, footer and sitemap and
+  marked `noindex`; the pages still exist. Add one item and the section appears on the next build.
+* **Research status** (Published / Accepted / Under review / In preparation / Ongoing) is shown as a badge; published work is
+  styled differently from ongoing work.
+* **Removed or renamed items**: add `"/old/url/": "/new/url/"` to `content/redirects.json` and the build writes a redirect page.
+* **Templates**: new projects and research entries start with section headings (Problem, Architecture, Hardware, Results…).
+  Headings left empty are dropped automatically, so nothing half-filled is published.
+* `dist/data.js` fallback content is regenerated from `/content` on every build, so `/content` is the single source of truth.
+* Structured data: `Person` + `WebSite` (home), `ProfilePage` (about), `CreativeWork` / `ScholarlyArticle` / `BlogPosting` with
+  `BreadcrumbList` (item pages). `feed.xml` is written once the blog has a post.
+
+## Claude Code skills
+
+`.claude/skills/` holds two official skills from [anthropics/skills](https://github.com/anthropics/skills) (Apache-2.0):
+`frontend-design` (visual design guidance) and `webapp-testing` (Playwright testing). They are not copied into the site build.
+
 ## Speed
 
 * Static JSON from the same origin (cached by the CDN) instead of database queries; stale-while-revalidate cache in `sessionStorage`.
 * Every page is prerendered, so first paint needs no JavaScript; the browser skips re-rendering when the fetched data matches the build.
-* No web fonts, `content-visibility` on card grids, lazy images, Cloudinary-optimised sizes.
+* Two preloaded self-hosted fonts, `content-visibility` on card grids, lazy images, Cloudinary-optimised sizes.
 
 ## Adding a new section
 1. Add the collection to `COLLECTIONS` in `tools/prerender.mjs` and to `META` in `lib.js` (label, title, sub, path), plus a collection in `admin/config.yml`.

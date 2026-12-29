@@ -36,7 +36,20 @@ collections:
       - { name: tags, label: "Tags (comma separated)", widget: string, required: false }
       - { name: link, label: "Project / demo link", widget: string, required: false }
       - { name: link2, label: "Source code link", widget: string, required: false }
-      - { name: content, label: "Full details (Markdown)", widget: markdown, required: false }
+      - { name: role, label: "My role (shown in the facts box)", widget: string, required: false }
+      - { name: status, label: "Status", widget: select, options: ["Completed","In progress","Competition entry","Archived"], required: false }
+      - { name: team, label: "Team / organisation", widget: string, required: false }
+      - { name: featured, label: "Feature on the home page", widget: boolean, default: false, required: false }
+      - { name: draft, label: "Draft (hidden from the site)", widget: boolean, default: false, required: false }
+      - { name: content, label: "Full details (Markdown). Delete headings you don't need; never leave them empty.", widget: markdown, required: false, default: "## Overview\n\n## Problem\n\n## Objectives\n\n## System architecture\n\n## Hardware\n\n## Software & tools\n\n## Development process\n\n## Challenges & solutions\n\n## Results\n\n## References\n" }
+      - name: gallery
+        label: "Images (diagrams, photos, schematics)"
+        widget: list
+        required: false
+        summary: "{{caption}}"
+        fields:
+          - { name: image, label: "Image", widget: image }
+          - { name: caption, label: "Caption", widget: string, required: false }
       - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
   - name: posts
     label: "Blog"
@@ -53,7 +66,8 @@ collections:
       - { name: date, label: "Date", widget: string, required: false }
       - { name: desc, label: "Short summary", widget: text }
       - { name: image, label: "Cover image", widget: image, required: false }
-      - { name: tags, label: "Tags (comma separated)", widget: string, required: false }
+      - { name: tags, label: "Categories (comma separated: Robotics, Embedded Systems, PCB Design, IoT, UAV & ArduPilot, Electronics, Industrial Automation, Research & Development)", widget: string, required: false }
+      - { name: draft, label: "Draft (hidden from the site)", widget: boolean, default: false, required: false }
       - { name: content, label: "Post (Markdown)", widget: markdown }
       - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
   - name: research
@@ -68,7 +82,7 @@ collections:
     sortable_fields: [published, title]
     fields:
       - { name: title, label: "Paper title", widget: string }
-      - { name: status, label: "Status", widget: select, options: ["Published","Under review","Ongoing","Unpublished"], required: false }
+      - { name: status, label: "Status", widget: select, options: ["Published","Accepted","Under review","In preparation","Ongoing"], required: false }
       - { name: venue, label: "Journal / conference", widget: string, required: false }
       - { name: authors, label: "Authors", widget: string, required: false }
       - { name: date, label: "Year / date", widget: string, required: false }
@@ -76,7 +90,8 @@ collections:
       - { name: tags, label: "Keywords (comma separated)", widget: string, required: false }
       - { name: link, label: "Paper / DOI link", widget: string, required: false }
       - { name: link2, label: "PDF link", widget: string, required: false }
-      - { name: content, label: "Extra details (Markdown)", widget: markdown, required: false }
+      - { name: draft, label: "Draft (hidden from the site)", widget: boolean, default: false, required: false }
+      - { name: content, label: "Details (Markdown). Delete headings you don't need; never leave them empty.", widget: markdown, required: false, default: "## Abstract\n\n## Objectives\n\n## Methodology\n\n## Tools & technologies\n\n## Results\n\n## Documents & references\n" }
       - { name: published, label: "Published (controls sort order)", widget: datetime, default: "{{now}}" }
   - name: certificates
     label: "Certificates"
@@ -144,6 +159,7 @@ collections:
             fields:
               - { name: name, label: "Name", widget: string }
               - { name: title, label: "Headline", widget: string }
+              - { name: focus, label: "Areas of expertise (home page)", widget: list, required: false }
               - { name: bio, label: "Short bio (top of home page)", widget: text }
               - { name: about, label: "About me (longer, Markdown)", widget: markdown, required: false }
               - { name: photo, label: "Your photo", widget: image, required: false }

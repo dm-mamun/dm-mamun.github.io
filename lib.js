@@ -12,9 +12,9 @@ export const CVU = s => { s = String(s || "").trim(); if (!s) return "#"; if (!/
 export const SEED = {
   stats: [{ value: "15+", label: "National competitions" }, { value: "12+", label: "Teams mentored" }, { value: "92.6%", label: "BCI model accuracy" }, { value: "6th", label: "World rank, ARC 2026" }],
   education: [
-    { degree: "B.Sc. in Electrical & Electronic Engineering", school: "Green University of Bangladesh", date: "2022 – 2026", detail: "CGPA 3.61 / 4.00" },
-    { degree: "Higher Secondary Certificate", school: "Jalalpur College, Sylhet", date: "2019 – 2022", detail: "GPA 4.75 / 5.00" },
-    { degree: "Secondary School Certificate", school: "Jalalpur High School, Sylhet", date: "2017 – 2019", detail: "GPA 4.50 / 5.00" }
+    { degree: "B.Sc. in Electrical & Electronic Engineering", school: "Green University of Bangladesh, Narayanganj", date: "Jun 2022 – May 2026", detail: "CGPA 3.61 / 4.00" },
+    { degree: "Higher Secondary Certificate", school: "Jalalpur College, Sylhet", date: "Jun 2019 – Feb 2022", detail: "GPA 4.75 / 5.00" },
+    { degree: "Secondary School Certificate", school: "Jalalpur High School, Sylhet", date: "Jan 2017 – May 2019", detail: "GPA 4.50 / 5.00" }
   ]
 };
 SEED.services = [
@@ -26,11 +26,11 @@ SEED.services = [
 
 // collection -> page metadata (single source of truth for URLs)
 export const META = {
-  projects:     { label: "Projects",     title: "Projects",      sub: "Things I’ve designed, built and researched.", path: "/projects/" },
-  research:     { label: "Research",     title: "Research",      sub: "Published, under-review and ongoing work.",   path: "/research/" },
+  projects:     { label: "Projects",     title: "Projects",      sub: "Robots, rovers, drones and embedded hardware I have designed, built and tested.", path: "/projects/" },
+  research:     { label: "Research",     title: "Research",      sub: "Published papers, manuscripts in preparation and ongoing studies, each labelled by status.",   path: "/research/" },
   certificates: { label: "Certificates", title: "Certificates",  sub: "Courses, trainings and skill certifications.", path: "/certificates/" },
   press:        { label: "Media",        title: "In the media",  sub: "Where our work has been featured.",           path: "/press/" },
-  posts:        { label: "Blog",         title: "Blog",          sub: "Notes, write-ups and lessons learned.",       path: "/blog/" },
+  posts:        { label: "Blog",         title: "Blog",          sub: "Technical notes on robotics, embedded systems, PCB design, UAVs and automation.",       path: "/blog/" },
   gallery:      { label: "Gallery",      title: "Gallery",       sub: "Moments from competitions, workshops and the lab.", path: "/gallery/" }
 };
 
@@ -112,7 +112,10 @@ export const img = (u, w) => {
 
 // ---------- rendering ----------
 export const chips = t => t ? `<div class="chips">${String(t).split(",").filter(x => x.trim()).map(x => `<span class="chip">${e(x.trim())}</span>`).join("")}</div>` : "";
-const sub = (c, x) => (c === "research" ? [x.status, x.venue] : c === "certificates" ? [x.kind, x.issuer] : c === "press" ? [x.outlet] : []).filter(Boolean);
+/** Research status -> badge class. Published work is visually distinct from ongoing work. */
+export const statusClass = st => /publish/i.test(st || "") && !/un/i.test(st || "") ? "ok" : /review|accept/i.test(st || "") ? "rev" : "wip";
+export const statusBadge = st => st ? `<span class="stb ${statusClass(st)}">${e(st)}</span>` : "";
+const sub = (c, x) => (c === "research" ? [x.venue] : c === "certificates" ? [x.kind, x.issuer] : c === "press" ? [x.outlet] : []).filter(Boolean);
 export const slugify = t => String(t || "").toLowerCase().normalize("NFKD")
   .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 60).replace(/-+$/, "");
 /** Readable, stable URL for one item. The id is kept as the last segment so /404.html can recover it. */
@@ -147,26 +150,36 @@ export function coverSVG(title) {
   </svg>`;
 }
 
-export function card(c, x) {
+export function card(c, x, lvl = 3) {
   const href = c === "press" ? (x.link ? U(x.link) : "") : (c === "gallery" ? "" : (x.id ? itemURL(c, x) : ""));
   const pic = x.image
     ? `<div class="im"><img loading="lazy" decoding="async" src="${U(img(x.image, 640))}" alt="" onerror="this.remove()"></div>`
     : (c === "press" ? "" : `<div class="im">${coverSVG(x.title)}</div>`);
   const meta = [x.date, ...sub(c, x)].filter(Boolean).join(" · ");
   const open = href ? `a href="${href}"${c === "press" ? ' target="_blank" rel="noopener"' : ""}` : "div";
-  return `<${open} class="card pc rv">${pic}<div class="pb">${meta ? `<span class="d">${e(meta)}</span>` : ""}<h3>${e(x.title)}</h3><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;
+  const top = (c === "research" ? statusBadge(x.status) : "") + (meta ? `<span class="d">${e(meta)}</span>` : "");
+  return `<${open} class="card pc rv">${pic}<div class="pb">${top ? `<div class="mt">${top}</div>` : ""}<h${lvl}>${e(x.title)}</h${lvl}><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;
 }
 
-const LBL = { projects: ["View project", "Source code"], research: ["Read paper", "Download PDF"], certificates: ["Verify credential"], press: ["Read article"] };
-export function detail(c, x) {
-  const meta = [x.date, ...sub(c, x)].filter(Boolean).join(" · ");
-  const rt = c === "posts" ? ` · ${Math.max(1, Math.round(String(x.content || "").split(/\s+/).length / 200))} min read` : "";
+const LBL = { projects: ["Project / demo", "Source code"], research: ["Read paper", "Download PDF"], certificates: ["Verify credential"], press: ["Read article"] };
+const FACT = { projects: [["date", "Timeline"], ["role", "My role"], ["status", "Status"], ["team", "Team"]], research: [["status", "Publication status"], ["venue", "Venue"], ["date", "Year"], ["authors", "Authors"]], certificates: [["issuer", "Issued by"], ["kind", "Type"], ["date", "Date"]], posts: [["date", "Date"]] };
+/** Detail page. ctx (optional) = { related: [...items], prev, next } for internal links. */
+export function detail(c, x, ctx = {}) {
+  const rt = c === "posts" ? `${Math.max(1, Math.round(String(x.content || "").split(/\s+/).length / 200))} min read` : "";
   const L = LBL[c] || [];
   const btn = [x.link, x.link2].map((l, i) => l && L[i] ? `<a class="btn ${i ? "" : "p"}" href="${U(l)}" target="_blank" rel="noopener">${L[i]}</a>` : "").join("");
+  const facts = (FACT[c] || []).filter(([k]) => x[k]).map(([k, l]) => `<div><dt>${l}</dt><dd>${k === "status" && c === "research" ? statusBadge(x[k]) : e(x[k])}</dd></div>`).join("") + (rt ? `<div><dt>Reading time</dt><dd>${rt}</dd></div>` : "");
+  const gal = (x.gallery || []).filter(g => g && (g.image || typeof g === "string"));
+  const galHTML = gal.length ? `<h2 class="gh">Images</h2><div class="dg">${gal.map(g => { const u = typeof g === "string" ? g : g.image, cap = typeof g === "string" ? "" : (g.caption || ""); return `<figure><img loading="lazy" decoding="async" src="${U(img(u, 900))}" alt="${e(cap || x.title)}">${cap ? `<figcaption>${e(cap)}</figcaption>` : ""}</figure>`; }).join("")}</div>` : "";
+  const rel = (ctx.related || []).filter(r => r.id !== x.id).slice(0, 3);
+  const nav = (ctx.prev || ctx.next) ? `<nav class="pn" aria-label="More ${META[c].label.toLowerCase()}">${ctx.prev ? `<a href="${itemURL(c, ctx.prev)}"><small>Previous</small>${e(ctx.prev.title)}</a>` : "<span></span>"}${ctx.next ? `<a class="nx" href="${itemURL(c, ctx.next)}"><small>Next</small>${e(ctx.next.title)}</a>` : ""}</nav>` : "";
   return `<article class="w art"><a class="back" href="${META[c].path}">← All ${META[c].label.toLowerCase()}</a>
-   <div class="d">${e(meta + rt)}</div><h1>${e(x.title)}</h1>${x.authors ? `<p class="auth">${e(x.authors)}</p>` : ""}${chips(x.tags)}
+   <h1>${e(x.title)}</h1>
+   ${x.desc ? `<p class="lead">${e(x.desc)}</p>` : ""}
+   ${facts ? `<dl class="facts">${facts}</dl>` : ""}${chips(x.tags)}
    ${x.image ? `<img class="cov" src="${U(img(x.image, 1200))}" alt="${e(x.title)}" decoding="async">` : ""}
-   ${x.desc ? `<p class="lead">${e(x.desc)}</p>` : ""}<div class="md">${md(x.content)}</div>${btn ? `<div class="cta">${btn}</div>` : ""}</article>`;
+   <div class="md">${md(x.content)}</div>${galHTML}${btn ? `<div class="cta">${btn}</div>` : ""}${nav}</article>
+   ${rel.length ? `<section class="w"><div class="sh"><div><h2>Related ${META[c].label.toLowerCase()}</h2></div></div><div class="pg">${rel.map(r => card(c, r)).join("")}</div></section>` : ""}`;
 }
 
 // Small Markdown: headings, bold/italic, lists, quotes, code, links, images, YouTube
@@ -184,12 +197,15 @@ export function md(s) {
     let m;
     if ((m = l.trim().match(/^https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{11})/))) { fp(); fu(); o += `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${m[1]}" loading="lazy" allowfullscreen title="Video"></iframe></div>`; continue; }
     if (!l.trim()) { fp(); fu(); }
-    else if ((m = l.match(/^(#{1,3})\s+(.*)/))) { fp(); fu(); const n = m[1].length + 1; o += `<h${n}>${inl(m[2])}</h${n}>`; }
+    else if ((m = l.match(/^(#{1,3})\s+(.*)/))) { fp(); fu(); const n = Math.max(2, m[1].length); o += `<h${n}>${inl(m[2])}</h${n}>`; }
     else if ((m = l.match(/^[-*]\s+(.*)/))) { fp(); if (!ul) { o += "<ul>"; ul = true; } o += `<li>${inl(m[1])}</li>`; }
     else if ((m = l.match(/^&gt;\s?(.*)/))) { fp(); fu(); o += `<blockquote>${inl(m[1])}</blockquote>`; }
     else para.push(l.trim());
   }
-  fp(); fu(); return o + (code ? "</code></pre>" : "");
+  fp(); fu(); o += code ? "</code></pre>" : "";
+  // Drop template headings that were left without content (CMS section templates).
+  let prev; do { prev = o; o = o.replace(/<h([234])>[^<]*<\/h\1>(?=<h[234]>|$)/g, ""); } while (o !== prev);
+  return o;
 }
 
 // ---------- chrome ----------

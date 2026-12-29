@@ -2,6 +2,16 @@
   "profile": {
     "name": "Md. Mamun Ahmed",
     "title": "Embedded Systems & Robotics Engineer",
+    "focus": [
+      "Embedded systems & firmware",
+      "Robotics & autonomous systems",
+      "PCB design & fabrication",
+      "IoT & hardware integration",
+      "UAV systems & ArduPilot",
+      "PLC & industrial automation",
+      "Brain-computer interfaces & deep learning",
+      "Electronics prototyping & system integration"
+    ],
     "bio": "EEE graduate and embedded systems developer working on firmware, PCB design, IoT, UAV systems (ArduPilot) and PLC-based industrial automation. Senior Developer & Trainer at Robodemy and co-founder of Green University's first Mars Rover team (Global Finalist, Anatolian Rover Challenge 2025).",
     "about": "I'm an Electrical & Electronic Engineering graduate from Green University of Bangladesh (CGPA 3.61/4.00) who likes building hardware that actually leaves the bench: robots, rovers, drones and assistive devices.\n\nToday I'm a **Senior Developer & Trainer at Robodemy**, where I develop and debug embedded systems (firmware, IoT integration and PCB design) for industry-oriented projects and run hands-on training on robotics, microcontrollers and electronics. I lead **Project Odommo**, an open-source ArduPilot VTOL drone built with the HorizonX team.\n\n## Highlights\n- Co-founded the **Green University Mars Rover Team**; our rover Project Lotus reached the **Global Finals of the Anatolian Rover Challenge 2025** in Ankara, and as Alumni Associate I helped the team place **6th worldwide and Champion in Asia at ARC 2026**.\n- Undergraduate thesis: a **deep-learning brain-computer interface** (CNN-LSTM, 92.6% accuracy) that drives a wheelchair prototype in 5 directions, now being extended into a journal paper.\n- Industrial training in **PLC programming, HMI development and commissioning** at BRAC Institute of Skills Development; NSDA **PLC Level 4** certified.\n- Former **President of Green Robotics Society**; mentored 12+ teams to rankings in national robotics competitions.\n\n## Interests\nRobotics, autonomous systems, embedded systems, FPGA and industrial automation.",
     "photo": "https://res.cloudinary.com/ah3gyeeq/image/upload/v1796841722/udwvquxpevhaq9w6mlxi.jpg",
@@ -34,7 +44,7 @@
     },
     {
       "value": "6th",
-      "label": "World rank, ARC 2026"
+      "label": "GUBMRT world rank, ARC 2026"
     }
   ],
   "services": [
@@ -145,13 +155,13 @@
     {
       "degree": "Higher Secondary Certificate",
       "school": "Jalalpur College, Sylhet",
-      "date": "2019 – 2022",
+      "date": "Jun 2019 – Feb 2022",
       "detail": "GPA 4.75 / 5.00"
     },
     {
       "degree": "Secondary School Certificate",
       "school": "Jalalpur High School, Sylhet",
-      "date": "2017 – 2019",
+      "date": "Jan 2017 – May 2019",
       "detail": "GPA 4.50 / 5.00"
     }
   ],
@@ -193,5 +203,8 @@
       "date": "May 2021 – Present"
     }
   ],
-  "testimonials": []
+  "testimonials": [],
+  "filters": {
+    "posts": "Robotics, Embedded Systems, PCB Design, IoT, UAV & ArduPilot, Electronics, Industrial Automation, Research & Development"
+  }
 }

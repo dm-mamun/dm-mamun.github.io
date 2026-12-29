@@ -9,12 +9,19 @@ import {
 // Menu: [path, label] = plain link; [label, [[path, label], ...]] = dropdown group.
 export const MENU = [
   ["/", "Home"],
-  ["About", [["/about/", "About me"], ["/experience/", "Experience & Education"], ["/skills/", "Skills"], ["/services/", "Services"]]],
-  ["Work", [["/projects/", "Projects"], ["/research/", "Research"], ["/certificates/", "Certificates"]]],
-  ["Highlights", [["/achievements/", "Achievements"], ["/press/", "Media"], ["/gallery/", "Gallery"], ["/testimonials/", "Testimonials"]]],
+  ["/projects/", "Projects"],
+  ["/research/", "Research"],
+  ["About", [["/about/", "About me"], ["/experience/", "Experience & Education"], ["/skills/", "Skills"], ["/services/", "Services"], ["/certificates/", "Certificates"]]],
+  ["More", [["/achievements/", "Achievements"], ["/press/", "Media"], ["/gallery/", "Gallery"], ["/testimonials/", "Testimonials"]]],
   ["/blog/", "Blog"],
   ["/contact/", "Contact"]
 ];
+/** Paths of sections with no content yet. The prerenderer fills this so empty pages stay out of the menu,
+ *  footer and sitemap (they still exist, so old links keep working). */
+export const HIDE = new Set();
+const vis = items => items.filter(([p]) => !HIDE.has(p));
+// A group left with a single visible entry becomes a plain link.
+const menu = () => MENU.map(([a, b]) => Array.isArray(b) ? [a, vis(b)] : [a, b]).filter(([a, b]) => Array.isArray(b) ? b.length : !HIDE.has(a)).map(([a, b]) => Array.isArray(b) && b.length === 1 ? b[0] : [a, b]);
 const GROUPS = MENU.filter(x => Array.isArray(x[1]));
 export const NAV = MENU.filter(x => !Array.isArray(x[1]));
 export const MORE = GROUPS.flatMap(g => g[1]);
@@ -30,7 +37,7 @@ export function navHTML(active, name = NAME) {
   return `<div class="w">
     <b class="brand"><a href="/" id="nm">${e(name)}</a></b>
     <nav class="nl" id="nl" aria-label="Main">
-      ${MENU.map(([a, b], i) => Array.isArray(b)
+      ${menu().map(([a, b], i) => Array.isArray(b)
         ? `<span class="dd${b.some(([p]) => p === active) ? " on" : ""}"><button class="ddb" aria-expanded="false" aria-controls="ddm${i}">${a} <i>▾</i></button>
           <div class="ddm" id="ddm${i}">${b.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}</div></span>`
         : `<a href="${a}"${on(a)}>${b}</a>`).join("")}
@@ -40,9 +47,11 @@ export function navHTML(active, name = NAME) {
 }
 export function footHTML(p = {}, name = NAME) {
   return `<div class="w fg">
-    <div><b>${e(name)}</b><p class="fb" id="fbio">${e(p.title || "Electrical & Electronic Engineer · Robotics, embedded systems and automation.")}</p><div class="soc" id="fsoc">${socHTML(p)}</div></div>
-    ${GROUPS.map(([g, items]) => `<div><h4>${g}</h4>${items.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>`).join("")}</div>
-    <div class="fc">© ${new Date().getFullYear()} ${e(name)}. All rights reserved. · <a href="/contact/">Get in touch</a></div>`;
+    <div><b>${e(name)}</b><p class="fb" id="fbio">${e(p.title || "Embedded Systems & Robotics Engineer")}</p>${p.email ? `<p class="fb"><a class="fm" href="mailto:${e(p.email)}">${e(p.email)}</a></p>` : ""}<div class="soc" id="fsoc">${socHTML(p)}</div></div>
+    ${[["Work", [["/projects/", "Projects"], ["/research/", "Research"], ["/blog/", "Blog"]]], ...GROUPS.map(([g, it]) => [g === "More" ? "Highlights" : g, it])]
+      .map(([g, it]) => [g, vis(it)]).filter(([, it]) => it.length)
+      .map(([g, it]) => `<div><h2 class="fh">${g}</h2>${it.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>`).join("")}</div>
+    <div class="fc">© ${new Date().getFullYear()} ${e(name)}${p.cv ? ` <span aria-hidden="true">/</span> <a href="${CVU(p.cv)}" target="_blank" rel="noopener">Curriculum vitae (PDF)</a>` : ""} <span aria-hidden="true">/</span> <a href="/contact/">Contact</a></div>`;
 }
 
 export function shell(active) {
@@ -94,20 +103,20 @@ export const SECTION = {
   services: d => {
     const s = d.services ?? SEED.services;
     return header("What I do", "Areas where I can help.", "", "/services") +
-      (s.length ? `<div class="w"><div class="sk">${s.map(x => `<div class="card sv rv"><h3>${e(x.title)}</h3><p>${e(x.desc)}</p></div>`).join("")}</div>
+      (s.length ? `<div class="w"><div class="sk">${s.map(x => `<div class="card sv rv"><h2>${e(x.title)}</h2><p>${e(x.desc)}</p></div>`).join("")}</div>
        <p class="mid rv"><a class="btn p" href="/contact/">Discuss a project</a></p></div>` : empty("Nothing here yet."));
   },
   skills: d => {
     const s = arr(d, "skills");
     return header("Skills", "Tools and technologies I work with.", "", "/skills") +
-      (s.length ? `<div class="w"><div class="sk">${s.map(x => `<div class="card rv pad"><h3>${e(x.group)}</h3>${chips(x.items)}</div>`).join("")}</div></div>` : empty("Nothing here yet."));
+      (s.length ? `<div class="w"><div class="sk">${s.map(x => `<div class="card rv pad"><h2>${e(x.group)}</h2>${chips(x.items)}</div>`).join("")}</div></div>` : empty("Nothing here yet."));
   },
   experience: d => {
     const ex = arr(d, "experience"), ed = d.education ?? SEED.education;
     return header("Experience & Education", "Where I’ve worked, trained and studied.", "", "/experience") +
       `<div class="w"><div class="two">
-        <div><h3 class="sh2">Experience</h3>${ex.length ? tl(ex, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.role)}</h3><div class="o">${e(x.org)}</div><p>${e(x.desc)}</p></div>`) : `<p class="none">Nothing here yet.</p>`}</div>
-        <div><h3 class="sh2">Education</h3>${ed.length ? tl(ed, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.degree)}</h3><div class="o">${e(x.school)}</div><p>${e(x.detail)}</p></div>`) : ""}</div>
+        <div><h2 class="sh2">Experience</h2>${ex.length ? tl(ex, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.role)}</h3><div class="o">${e(x.org)}</div><p>${e(x.desc)}</p></div>`) : `<p class="none">Nothing here yet.</p>`}</div>
+        <div><h2 class="sh2">Education</h2>${ed.length ? tl(ed, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.degree)}</h3><div class="o">${e(x.school)}</div><p>${e(x.detail)}</p></div>`) : ""}</div>
       </div></div>`;
   },
   achievements: d => {
@@ -126,18 +135,18 @@ export const SECTION = {
     return header("Get in touch", "Have a project, a question or an opportunity? Send me a message.", "", "/contact") +
       `<div class="w"><div class="cg">
         <div class="rv">${info.map(([l, v, h]) => `<div class="card ic"><span>${l}</span>${h ? `<a href="${U(h)}">${e(v)}</a>` : `<b>${e(v)}</b>`}</div>`).join("")}<div class="soc">${socHTML(p)}</div></div>
-        <form id="cf" class="card cf rv"><h3>Send a message</h3>
-          <input name="name" placeholder="Your name" required maxlength="100" autocomplete="name">
-          <input name="email" type="email" placeholder="Your email" required maxlength="150" autocomplete="email">
-          <textarea name="message" placeholder="How can I help?" required maxlength="1900"></textarea>
-          <input name="website" class="hp2" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <form id="cf" class="card cf rv"><h2>Send a message</h2>
+          <label for="cf-n">Name</label><input id="cf-n" name="name" required maxlength="100" autocomplete="name">
+          <label for="cf-e">Email</label><input id="cf-e" name="email" type="email" required maxlength="150" autocomplete="email">
+          <label for="cf-m">Message</label><textarea id="cf-m" name="message" required maxlength="1900" placeholder="Project, role or question"></textarea>
+          <div class="hp2" aria-hidden="true"><label for="cf-w">Leave this empty</label><input id="cf-w" name="website" tabindex="-1" autocomplete="off"></div>
           <button class="btn p" type="submit">Send message</button><div id="cs" role="status"></div></form>
       </div></div>`;
   }
 };
 
 export const tagsOf = items => [...new Set(items.flatMap(x => String(x.tags || "").split(",").map(t => t.trim()).filter(Boolean)))].sort();
-export const galleryHTML = items => `<div class="w"><div class="gal">${items.map(x => `<figure class="rv" data-s="${U(img(x.image, 1600))}" data-c="${e(x.title)}"><img loading="lazy" decoding="async" src="${U(img(x.image, 640))}" alt="${e(x.title)}">${x.title ? `<figcaption>${e(x.title)}</figcaption>` : ""}</figure>`).join("")}</div></div>`;
+export const galleryHTML = items => `<div class="w"><div class="gal">${items.map(x => `<figure class="rv" tabindex="0" role="button" aria-label="Open image${x.title ? ": " + e(x.title) : ""}" data-s="${U(img(x.image, 1600))}" data-c="${e(x.title)}"><img loading="lazy" decoding="async" src="${U(img(x.image, 640))}" alt="${e(x.title)}">${x.title ? `<figcaption>${e(x.title)}</figcaption>` : ""}</figure>`).join("")}</div></div>`;
 
 const splitTags = t => String(t || "").split(",").map(x => x.trim()).filter(Boolean);
 /** Tags for a list page's filter bar. sel = comma-separated tags chosen in the CMS (Site pages → Filter tags),
@@ -161,35 +170,55 @@ export function LIST_HTML(c, items, sel = "") {
   const path = m.path.replace(/\/$/, "");
   if (c === "gallery") return header(m.title, m.sub, "", path) + (items.length ? galleryHTML(items) : empty("Nothing here yet."));
   return header(m.title, m.sub, `<div id="flw">${filterBarHTML(items, sel)}</div>`, path)
-    + `<div class="w"><div class="pg" id="pg">${items.map(x => card(c, x)).join("")}</div>${items.length ? "" : `<p class="none">Nothing here yet.</p>`}</div>`;
+    + `<div class="w"><div class="pg" id="pg">${items.map(x => card(c, x, 2)).join("")}</div>${items.length ? "" : c === "posts" ? `<p class="none">No articles published yet. In the meantime, see the <a href="/projects/">project write-ups</a> and <a href="/research/">research</a>.</p>` : `<p class="none">Nothing here yet.</p>`}</div>`;
 }
 
-const EXPLORE = [["/services/", "Services", "What I can help with"], ["/certificates/", "Certificates", "Courses and trainings"], ["/press/", "Media", "Coverage of our work"], ["/gallery/", "Gallery", "Photos from the field"], ["/achievements/", "Achievements", "Competitions and leadership"], ["/testimonials/", "Testimonials", "What people say"]];
-const exploreHTML = () => `<section class="w"><div class="sh rv"><div><p class="eyebrow">Index</p><h2>Explore more</h2><p class="sub">Every part of my work has its own page.</p></div></div>
-  <div class="sk">${EXPLORE.map(([p, t, s]) => `<a class="card sv rv ex" href="${p}"><h3>${t}</h3><p>${s}</p></a>`).join("")}</div></section>`;
-
-export const PREVIEWS = [["projects", 6], ["posts", 3], ["research", 3]];
+export const PREVIEWS = [["projects", 0], ["research", 3], ["posts", 3]];
+const initials = n => (n || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("");
 export function HERO_HTML(d) {
-  const p = d.profile || {}, stats = d.stats ?? SEED.stats;
-  const ini = (p.name || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("");
+  const p = d.profile || {}, stats = d.stats ?? SEED.stats, focus = (p.focus || []).filter(Boolean);
   return `<header class="hero w"><div class="rv in">
-    ${p.location ? `<span class="badge">${e(p.location)}</span>` : ""}${p.availability ? `<span class="badge av"><i></i>${e(p.availability)}</span>` : ""}
-    <h1>${e(p.name)}</h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
-    <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
-    <div class="soc">${socHTML(p)}</div></div>
-    <div class="hp rv in">${p.photo ? `<img src="${U(img(p.photo, 480))}" alt="${e(p.name)}" fetchpriority="high">` : `<div class="ini">${e(ini)}</div>`}</div></header>
-    ${stats.length ? `<div class="w"><div class="stats">${stats.map(s => `<div class="st rv"><b>${e(s.value)}</b><span>${e(s.label)}</span></div>`).join("")}</div></div>` : ""}
+    <h1>${e(p.name)}</h1><p class="t">${e(p.title)}</p>
+    ${focus.length ? `<ul class="focus" aria-label="Areas of expertise">${focus.map(f => `<li>${e(f)}</li>`).join("")}</ul>` : ""}
+    <p class="bio">${e(p.bio)}</p>
+    <div class="cta"><a class="btn p" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV (PDF)</a>` : ""}<a class="btn" href="/contact/">Contact me</a></div>
+    <p class="loc">${[p.location, p.availability].filter(Boolean).map(x => `<span>${e(x)}</span>`).join("")}</p></div>
+    <figure class="hp rv in">${p.photo ? `<img src="${U(img(p.photo, 600))}" alt="Portrait of ${e(p.name)}" width="300" height="300" fetchpriority="high" decoding="async">` : `<div class="ini">${e(initials(p.name))}</div>`}
+    <figcaption><span>${e(p.name)}</span><span>${e(p.title || "")}</span></figcaption></figure></header>
+    ${stats.length ? `<div class="w"><dl class="stats">${stats.map(s => `<div class="st rv"><dt>${e(s.label)}</dt><dd>${e(s.value)}</dd></div>`).join("")}</dl></div>` : ""}
     ${p.now ? `<div class="w"><div class="now rv"><b>Currently</b><span>${e(p.now)}</span></div></div>` : ""}`;
 }
+/** Projects flagged "featured" in the CMS come first; otherwise the newest. */
+export const featured = (items, n = 3) => { const f = items.filter(x => x.featured); return (f.length ? f : items).slice(0, n); };
+const HOME_HEAD = { projects: ["Featured projects", "Selected engineering work: what the problem was, what I built and what came out of it."], research: ["Research", "Status is shown on every entry: published, in preparation or ongoing."], posts: ["Technical notes", "Write-ups from the bench."] };
 export function PREVIEW_HTML(lists) {
   return PREVIEWS.map(([c], i) => {
-    const items = lists[i] || []; if (!items.length) return "";
-    const m = META[c];
-    return `<section class="w"><div class="sh rv"><div><p class="eyebrow">${m.label}</p><h2>${m.title}</h2><p class="sub">${m.sub}</p></div><a class="btn" href="${m.path}">All ${m.label.toLowerCase()}</a></div>
-      <div class="pg">${items.map(x => card(c, x)).join("")}</div></section>`;
-  }).join("") + exploreHTML();
+    let items = lists[i] || []; if (c === "projects") items = featured(items, 3);
+    if (!items.length) return "";
+    const m = META[c], [t, s] = HOME_HEAD[c];
+    return `<section class="w"><div class="sh rv"><div><h2>${t}</h2><p class="sub">${s}</p></div><a class="btn" href="${m.path}">All ${m.label.toLowerCase()}</a></div>
+      <div class="pg${c === "projects" ? " pg3" : ""}">${items.map(x => card(c, x)).join("")}</div></section>`;
+  }).join("");
 }
-export const ITEM_HTML = (c, x) => detail(c, x);
+/** Experience snapshot, skills and contact band (home page, from main.json). */
+export function TAIL_HTML(d) {
+  const p = d.profile || {}, ex = arr(d, "experience").slice(0, 4), sk = arr(d, "skills").filter(x => !/^professional$/i.test(x.group)).slice(0, 6);
+  return `${ex.length || sk.length ? `<section class="w"><div class="two hx">
+      ${ex.length ? `<div><div class="sh rv"><div><h2>Experience</h2></div><a class="btn" href="/experience/">Full history</a></div>${tl(ex, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.role)}</h3><div class="o">${e(x.org)}</div></div>`)}</div>` : ""}
+      ${sk.length ? `<div><div class="sh rv"><div><h2>Technical skills</h2></div><a class="btn" href="/skills/">All skills</a></div><dl class="skl">${sk.map(x => `<div class="rv"><dt>${e(x.group)}</dt><dd>${e(String(x.items).split(",").map(t => t.trim()).filter(Boolean).join(", "))}</dd></div>`).join("")}</dl></div>` : ""}
+    </div></section>` : ""}
+    <section class="w"><div class="band rv"><div><h2>Working on embedded hardware, robotics or automation?</h2><p class="sub">I’m ${e((p.availability || "open to opportunities").toLowerCase())}: engineering roles, research collaboration and technical training.</p></div>
+      <div class="cta"><a class="btn p" href="/contact/">Contact me</a>${p.email ? `<a class="btn" href="mailto:${e(p.email)}">${e(p.email)}</a>` : ""}</div></div></section>`;
+}
+/** Previous / next / related items for internal linking on a detail page. */
+export function ctxFor(c, list, x) {
+  const i = list.findIndex(y => y.id === x.id);
+  const tags = new Set(String(x.tags || "").toLowerCase().split(",").map(t => t.trim()).filter(Boolean));
+  const score = y => String(y.tags || "").toLowerCase().split(",").map(t => t.trim()).filter(t => tags.has(t)).length;
+  const related = c === "projects" || c === "posts" ? list.filter(y => y.id !== x.id).map(y => [score(y), y]).filter(([s]) => s > 0).sort((a, b) => b[0] - a[0]).map(([, y]) => y).slice(0, 3) : [];
+  return { prev: i > 0 ? list[i - 1] : null, next: i >= 0 && i < list.length - 1 ? list[i + 1] : null, related };
+}
+export const ITEM_HTML = (c, x, ctx) => detail(c, x, ctx);
 
 // ================= client page runners =================
 export function mainPage(active, kind) {
@@ -211,7 +240,7 @@ export function listPage(active, c) {
   app.addEventListener("click", ev => {
     const b = ev.target.closest("#fl button"); if (!b) return;
     $("fl").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-    $("pg").innerHTML = items.filter(x => hasTag(x, b.dataset.t)).map(x => card(c, x)).join("");
+    $("pg").innerHTML = items.filter(x => hasTag(x, b.dataset.t)).map(x => card(c, x, 2)).join("");
     reveal();
   });
   swr("list:" + c, () => fetchList(c), (data, o = {}) => {
@@ -245,6 +274,7 @@ export function itemPage(active, c) {
     if (dsc) dsc.content = (x.desc || String(x.content || "").replace(/[#*`>\-]/g, "")).slice(0, 155);
     app.innerHTML = ITEM_HTML(c, x);
     reveal();
+    fetchList(c).then(list => { app.innerHTML = ITEM_HTML(c, x, ctxFor(c, list, x)); reveal(); }).catch(() => { });
   });
 }
 
@@ -258,8 +288,8 @@ export function homePage() {
     const d = data || defaults;
     hydrate(d);
     let h = $("top-h");
-    if (!h) { app.innerHTML = `<div id="top-h"></div><div id="prev">${skeleton(3)}</div>`; h = $("top-h"); }
-    h.innerHTML = HERO_HTML(d); reveal();
+    if (!h) { app.innerHTML = `<div id="top-h"></div><div id="prev">${skeleton(3)}</div><div id="tail"></div>`; h = $("top-h"); }
+    h.innerHTML = HERO_HTML(d); $("tail").innerHTML = TAIL_HTML(d); reveal();
   });
   Promise.all(PREVIEWS.map(([c, n]) => {
     let failed = false;
@@ -289,6 +319,9 @@ function wireForm(p) {
 }
 function lightbox() {
   let lb = $("lb");
-  if (!lb) { lb = document.createElement("div"); lb.id = "lb"; document.body.appendChild(lb); lb.onclick = () => lb.classList.remove("on"); addEventListener("keydown", ev => ev.key === "Escape" && lb.classList.remove("on")); }
-  document.querySelectorAll(".gal figure").forEach(f => f.onclick = () => { lb.innerHTML = `<img src="${f.dataset.s}" alt=""><span>${e(f.dataset.c)}</span>`; lb.classList.add("on"); });
+  if (!lb) { lb = document.createElement("div"); lb.id = "lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-label", "Image viewer"); document.body.appendChild(lb); lb.onclick = () => lb.classList.remove("on"); addEventListener("keydown", ev => ev.key === "Escape" && lb.classList.remove("on")); }
+  document.querySelectorAll(".gal figure").forEach(f => {
+    const open = () => { lb.innerHTML = `<img src="${f.dataset.s}" alt="${e(f.dataset.c)}"><span>${e(f.dataset.c)}</span>`; lb.classList.add("on"); };
+    f.onclick = open; f.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); open(); } };
+  });
 }

@@ -1,11 +1,12 @@
 {
   "title": "Terrain Adaptive Rover",
   "date": "",
-  "desc": "Terrain Adaptive Rover",
+  "desc": "",
   "image": "",
   "tags": "",
   "link": "",
   "link2": "",
   "content": "",
-  "published": "2026-12-10T01:45:00"
+  "published": "2026-12-10T01:45:00",
+  "draft": true
 }
