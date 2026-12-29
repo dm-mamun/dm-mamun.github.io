@@ -1,0 +1,11 @@
+{
+  "title": "Project Odommo – VTOL Drone",
+  "date": "Jul 2026 – Present",
+  "desc": "Open-source ArduPilot VTOL drone built with the HorizonX team at Robodemy: SpeedyBee F405 electronics, SIYI long-range telemetry and an ESP-based MAVLink bridge.",
+  "image": "",
+  "tags": "UAV, ArduPilot, Embedded, Telemetry",
+  "link": "",
+  "link2": "",
+  "content": "## Overview\nProject Odommo is a vertical take-off and landing (VTOL) drone developed by the **HorizonX** team at Robodemy, to be released as an open-source project.\n\n## My role\n- Coordinated the HorizonX team and mentored the students working on it.\n- Designed the electronics around a **SpeedyBee F405** flight controller.\n- Configured and tuned **ArduPilot** for VTOL flight (hover, transition and forward flight).\n- Integrated **SIYI long-range telemetry** and built an **ESP-based MAVLink bridge** for the ground-station link.\n- Wrote the technical documentation for the open-source release.\n\n## Stack\nSpeedyBee F405 · ArduPilot · Mission Planner · MAVLink · SIYI telemetry · ESP32",
+  "published": "2026-12-10T01:38:00"
+}
