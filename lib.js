@@ -4,13 +4,13 @@ export { defaults, ready, config };
 
 // ---------- escaping ----------
 export const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-export const U = s => { s = String(s || "").trim(); if (/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "https://" + s; return /^(https?:\/\/|data:image\/|mailto:|tel:|\/)/i.test(s) || !/^[a-z]+:/i.test(s) ? e(s) : "#"; };
+export const U = s => { s = String(s || "").trim().replace(/ /g, "%20"); if (/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "https://" + s; return /^(https?:\/\/|data:image\/|mailto:|tel:|\/)/i.test(s) || !/^[a-z]+:/i.test(s) ? e(s) : "#"; };
 
 export const CVU = s => { s = String(s || "").trim(); if (!s) return "#"; if (!/^([a-z][a-z0-9+.-]*:|\/\/|\/)/i.test(s) && !/^[\w-]+(\.[\w-]+)+\//.test(s)) s = "/" + s; return U(encodeURI(decodeURI(s))); };
 
 // ---------- static seed ----------
 export const SEED = {
-  stats: [{ value: "12+", label: "National competitions" }, { value: "92.6%", label: "BCI model accuracy" }, { value: "7+", label: "Teams mentored" }, { value: "6th", label: "World rank, ARC 2026" }],
+  stats: [{ value: "15+", label: "National competitions" }, { value: "12+", label: "Teams mentored" }, { value: "92.6%", label: "BCI model accuracy" }, { value: "6th", label: "World rank, ARC 2026" }],
   education: [
     { degree: "B.Sc. in Electrical & Electronic Engineering", school: "Green University of Bangladesh", date: "2022 – 2026", detail: "CGPA 3.61 / 4.00" },
     { degree: "Higher Secondary Certificate", school: "Jalalpur College, Sylhet", date: "2019 – 2022", detail: "GPA 4.75 / 5.00" },
@@ -114,7 +114,7 @@ export const img = (u, w) => {
 export const chips = t => t ? `<div class="chips">${String(t).split(",").filter(x => x.trim()).map(x => `<span class="chip">${e(x.trim())}</span>`).join("")}</div>` : "";
 const sub = (c, x) => (c === "research" ? [x.status, x.venue] : c === "certificates" ? [x.kind, x.issuer] : c === "press" ? [x.outlet] : []).filter(Boolean);
 export const slugify = t => String(t || "").toLowerCase().normalize("NFKD")
-  .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 60);
+  .replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").replace(/-+/g, "-").slice(0, 60).replace(/-+$/, "");
 /** Readable, stable URL for one item. The id is kept as the last segment so /404.html can recover it. */
 export const itemSlug = x => { const s = slugify(x.title); return !s || s === x.id ? String(x.id) : s + "-" + x.id; };
 export const itemURL = (c, x) => META[c].path + itemSlug(x) + "/";
@@ -149,12 +149,12 @@ export function coverSVG(title) {
 
 export function card(c, x) {
   const href = c === "press" ? (x.link ? U(x.link) : "") : (c === "gallery" ? "" : (x.id ? itemURL(c, x) : ""));
-  const img = x.image
+  const pic = x.image
     ? `<div class="im"><img loading="lazy" decoding="async" src="${U(img(x.image, 640))}" alt="" onerror="this.remove()"></div>`
     : (c === "press" ? "" : `<div class="im">${coverSVG(x.title)}</div>`);
   const meta = [x.date, ...sub(c, x)].filter(Boolean).join(" · ");
   const open = href ? `a href="${href}"${c === "press" ? ' target="_blank" rel="noopener"' : ""}` : "div";
-  return `<${open} class="card pc rv">${img}<div class="pb">${meta ? `<span class="d">${e(meta)}</span>` : ""}<h3>${e(x.title)}</h3><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;
+  return `<${open} class="card pc rv">${pic}<div class="pb">${meta ? `<span class="d">${e(meta)}</span>` : ""}<h3>${e(x.title)}</h3><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;
 }
 
 const LBL = { projects: ["View project", "Source code"], research: ["Read paper", "Download PDF"], certificates: ["Verify credential"], press: ["Read article"] };

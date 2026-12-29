@@ -11,11 +11,11 @@
  */
 import { cp, mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const OUT = join(ROOT, process.argv[2] || "dist");
+const OUT = resolve(ROOT, process.argv[2] || "dist");
 const SITE = "https://dm-mamun.github.io";
 
 const { defaults } = await import(pathToFileURL(join(ROOT, "data.js")));

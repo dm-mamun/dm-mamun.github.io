@@ -1,0 +1,11 @@
+{
+  "title": "Deep Learning Based BCI for Assistive Wheelchair Control",
+  "date": "Jan 2025 – Jan 2026",
+  "desc": "Undergraduate thesis: a 5-direction brain-computer interface using an Emotiv Insight headset and an ESP32 prototype. A CNN-LSTM model classifies EEG at 92.6% accuracy.",
+  "image": "",
+  "tags": "BCI, Deep Learning, ESP32, Research",
+  "link": "",
+  "link2": "",
+  "content": "## Overview\nUndergraduate thesis at Green University of Bangladesh, supervised by Prof. Dr. Khawza Iftekhar Uddin Ahmed and Abdullah Al Masud. Team: Md. Mamun Ahmed, Mahmud Hasan, Md. Rahat Shahriar.\n\n## What we built\n- A **5-direction brain-computer interface** using an **Emotiv Insight** EEG headset.\n- A **CNN-LSTM hybrid model** for EEG signal classification, reaching **92.6% accuracy**.\n- An **ESP32-based wheelchair prototype** that executes the decoded directional commands on physical hardware in real time.\n\n## Next\nThe work is being extended into a journal manuscript: a better decoder, lower command latency and a model optimised for real-time deployment.",
+  "published": "2026-11-21T19:25:12.765Z"
+}

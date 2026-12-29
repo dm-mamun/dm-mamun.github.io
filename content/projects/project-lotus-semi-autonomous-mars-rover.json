@@ -1,0 +1,11 @@
+{
+  "title": "Project Lotus – Semi-Autonomous Mars Rover",
+  "date": "Jun 2024 – May 2026",
+  "desc": "Semi-autonomous rover with a 6-DOF robotic arm, built from scratch by Green University's first Mars Rover team. Global Finalist, Anatolian Rover Challenge 2025.",
+  "image": "",
+  "tags": "Robotics, PCB Design, Embedded, Competition",
+  "link": "",
+  "link2": "",
+  "content": "## Overview\nProject Lotus is a semi-autonomous Mars rover built from scratch by the **Green University Mars Rover Team (GUBMRT)**, which I co-founded.\n\n## My role\n- Designed the core electrical modules and **custom PCBs**, with a focus on robust power distribution and signal integrity.\n- Worked on the **6-DOF robotic arm** used for object manipulation.\n- As Management Lead, secured university funding and managed schedules, budget, documentation and sponsorship.\n\n## Results\n- **Global Finalist, Anatolian Rover Challenge 2025**, Ankara, Turkey.\n- The team went on to place **6th worldwide and Champion in Asia at ARC 2026**, where I supported as Alumni Associate.",
+  "published": "2026-11-21T19:25:13.922Z"
+}

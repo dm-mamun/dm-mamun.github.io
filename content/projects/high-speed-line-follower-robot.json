@@ -1,0 +1,11 @@
+{
+  "title": "High-Speed Line Follower Robot",
+  "date": "Feb 2023 – Mar 2026",
+  "desc": "Custom chassis, self-designed PCB and 8-channel IR sensor array on an Arduino Nano, with a GUI and on-board display for real-time PID tuning. Top placements in national competitions.",
+  "image": "",
+  "tags": "Robotics, PCB Design, Arduino, Competition",
+  "link": "",
+  "link2": "",
+  "content": "## Overview\nA competition line follower built and refined over several seasons.\n\n## Build\n- Custom chassis and **self-designed PCB**.\n- **8-channel IR sensor array** read by an **Arduino Nano**.\n- A desktop **GUI** plus an on-board display for **real-time PID tuning** at the track.\n\n## Results\nTop placements in national robotics competitions.",
+  "published": "2026-11-21T19:25:11.000Z"
+}

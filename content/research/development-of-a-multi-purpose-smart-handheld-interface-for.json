@@ -1,0 +1,13 @@
+{
+  "title": "Development of a Multi-Purpose Smart Handheld Interface for Human-Computer Interaction and Interactive Entertainment",
+  "status": "Ongoing",
+  "venue": "",
+  "authors": "Md. Mamun Ahmed, Mahmud Hasan, Md. Rahat Shahriar",
+  "date": "2026",
+  "desc": "A compact ESP32-based handheld that combines an air mouse, an interactive desktop companion and portable gaming, with MPU6050 motion sensing, wireless communication and an OLED interface.",
+  "tags": "HCI, ESP32, IMU, Embedded",
+  "link": "",
+  "link2": "",
+  "content": "",
+  "published": "2026-11-30T00:00:00"
+}

@@ -6,8 +6,18 @@ import {
   swr, fetchMain, fetchList, getOne, send, initTheme, reveal, img
 } from "./lib.js";
 
-export const NAV = [["/", "Home"], ["/about/", "About"], ["/projects/", "Projects"], ["/research/", "Research"], ["/experience/", "Experience"], ["/blog/", "Blog"], ["/contact/", "Contact"]];
-export const MORE = [["/services/", "Services"], ["/certificates/", "Certificates"], ["/press/", "Media"], ["/gallery/", "Gallery"], ["/skills/", "Skills"], ["/achievements/", "Achievements"], ["/testimonials/", "Testimonials"]];
+// Menu: [path, label] = plain link; [label, [[path, label], ...]] = dropdown group.
+export const MENU = [
+  ["/", "Home"],
+  ["About", [["/about/", "About me"], ["/experience/", "Experience & Education"], ["/skills/", "Skills"], ["/services/", "Services"]]],
+  ["Work", [["/projects/", "Projects"], ["/research/", "Research"], ["/certificates/", "Certificates"]]],
+  ["Highlights", [["/achievements/", "Achievements"], ["/press/", "Media"], ["/gallery/", "Gallery"], ["/testimonials/", "Testimonials"]]],
+  ["/blog/", "Blog"],
+  ["/contact/", "Contact"]
+];
+const GROUPS = MENU.filter(x => Array.isArray(x[1]));
+export const NAV = MENU.filter(x => !Array.isArray(x[1]));
+export const MORE = GROUPS.flatMap(g => g[1]);
 export const NAME = "Md. Mamun Ahmed";
 const $ = id => document.getElementById(id);
 const arr = (d, k) => (d[k] || []).filter(Boolean);
@@ -20,18 +30,18 @@ export function navHTML(active, name = NAME) {
   return `<div class="w">
     <b class="brand"><a href="/" id="nm">${e(name)}</a></b>
     <nav class="nl" id="nl" aria-label="Main">
-      ${NAV.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}
-      <span class="dd"><button class="ddb" id="ddb" aria-expanded="false">More <i>▾</i></button>
-        <div class="ddm">${MORE.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}</div></span>
+      ${MENU.map(([a, b], i) => Array.isArray(b)
+        ? `<span class="dd${b.some(([p]) => p === active) ? " on" : ""}"><button class="ddb" aria-expanded="false" aria-controls="ddm${i}">${a} <i>▾</i></button>
+          <div class="ddm" id="ddm${i}">${b.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}</div></span>`
+        : `<a href="${a}"${on(a)}>${b}</a>`).join("")}
     </nav>
     <button id="mb" aria-label="Menu" aria-expanded="false">☰</button>
-    <button id="th" aria-label="Toggle theme">◐</button></div>`;
+    <button id="th" aria-label="Toggle dark mode" title="Toggle dark mode"><svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button></div>`;
 }
 export function footHTML(p = {}, name = NAME) {
   return `<div class="w fg">
     <div><b>${e(name)}</b><p class="fb" id="fbio">${e(p.title || "Electrical & Electronic Engineer · Robotics, embedded systems and automation.")}</p><div class="soc" id="fsoc">${socHTML(p)}</div></div>
-    <div><h4>Explore</h4>${NAV.slice(1).map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>
-    <div><h4>More</h4>${MORE.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div></div>
+    ${GROUPS.map(([g, items]) => `<div><h4>${g}</h4>${items.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>`).join("")}</div>
     <div class="fc">© ${new Date().getFullYear()} ${e(name)}. All rights reserved. · <a href="/contact/">Get in touch</a></div>`;
 }
 
@@ -41,10 +51,12 @@ export function shell(active) {
   if (!hdr.firstChild) hdr.innerHTML = navHTML(active);   // empty unless prerendered
   if (!ft.firstChild) ft.innerHTML = footHTML();
   initTheme($("th"));
-  const mb = $("mb"), ddb = $("ddb");
+  const mb = $("mb"), dds = [...hdr.querySelectorAll(".dd")];
+  const close = (except) => dds.forEach(d => { if (d !== except) { d.classList.remove("open"); d.querySelector(".ddb").setAttribute("aria-expanded", false); } });
   mb.onclick = () => { const o = hdr.classList.toggle("open"); mb.setAttribute("aria-expanded", o); };
-  ddb.onclick = ev => { ev.stopPropagation(); const o = ddb.parentElement.classList.toggle("open"); ddb.setAttribute("aria-expanded", o); };
-  document.addEventListener("click", ev => { if (!ev.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d => { d.classList.remove("open"); ddb.setAttribute("aria-expanded", false); }); });
+  dds.forEach(d => { const b = d.querySelector(".ddb"); b.onclick = ev => { ev.stopPropagation(); close(d); const o = d.classList.toggle("open"); b.setAttribute("aria-expanded", o); }; });
+  document.addEventListener("click", ev => { if (!ev.target.closest(".dd")) close(); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") close(); });
   addEventListener("scroll", () => hdr.classList.toggle("sticky", scrollY > 8), { passive: true });
   const t = document.createElement("button"); t.id = "top"; t.setAttribute("aria-label", "Back to top"); t.textContent = "↑";
   t.onclick = () => scrollTo({ top: 0, behavior: "smooth" }); document.body.appendChild(t);
@@ -139,14 +151,13 @@ export function LIST_HTML(c, items) {
 
 const EXPLORE = [["/services/", "Services", "What I can help with"], ["/certificates/", "Certificates", "Courses and trainings"], ["/press/", "Media", "Coverage of our work"], ["/gallery/", "Gallery", "Photos from the field"], ["/achievements/", "Achievements", "Competitions and leadership"], ["/testimonials/", "Testimonials", "What people say"]];
 const exploreHTML = () => `<section class="w"><div class="sh rv"><div><p class="eyebrow">Index</p><h2>Explore more</h2><p class="sub">Every part of my work has its own page.</p></div></div>
-  <div class="sk">${EXPLORE.map(([p, t, s]) => `<a class="card sv rv ex" href="${p}"><h3>${t} <span>→</span></h3><p>${s}</p></a>`).join("")}</div></section>`;
+  <div class="sk">${EXPLORE.map(([p, t, s]) => `<a class="card sv rv ex" href="${p}"><h3>${t}</h3><p>${s}</p></a>`).join("")}</div></section>`;
 
 export const PREVIEWS = [["projects", 6], ["posts", 3], ["research", 3]];
 export function HERO_HTML(d) {
   const p = d.profile || {}, stats = d.stats ?? SEED.stats;
   const ini = (p.name || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("");
   return `<header class="hero w"><div class="rv in">
-    <p class="eyebrow">Portfolio · ${new Date().getFullYear()}</p>
     ${p.location ? `<span class="badge">${e(p.location)}</span>` : ""}${p.availability ? `<span class="badge av"><i></i>${e(p.availability)}</span>` : ""}
     <h1>${e(p.name)}</h1><p class="t">${e(p.title)}</p><p class="bio">${e(p.bio)}</p>
     <div class="cta"><a class="btn p" href="/contact/">Get in touch</a><a class="btn" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}</div>
@@ -159,7 +170,7 @@ export function PREVIEW_HTML(lists) {
   return PREVIEWS.map(([c], i) => {
     const items = lists[i] || []; if (!items.length) return "";
     const m = META[c];
-    return `<section class="w"><div class="sh rv"><div><p class="eyebrow">${m.label}</p><h2>${m.title}</h2><p class="sub">${m.sub}</p></div><a class="btn" href="${m.path}">All ${m.label.toLowerCase()} →</a></div>
+    return `<section class="w"><div class="sh rv"><div><p class="eyebrow">${m.label}</p><h2>${m.title}</h2><p class="sub">${m.sub}</p></div><a class="btn" href="${m.path}">All ${m.label.toLowerCase()}</a></div>
       <div class="pg">${items.map(x => card(c, x)).join("")}</div></section>`;
   }).join("") + exploreHTML();
 }
