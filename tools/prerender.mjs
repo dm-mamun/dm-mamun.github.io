@@ -117,7 +117,7 @@ for (const [path, kind] of [["/about/", "about"], ["/services/", "services"], ["
 const PATHS = { projects: "/projects/", research: "/research/", certificates: "/certificates/", press: "/press/", posts: "/blog/", gallery: "/gallery/" };
 for (const c of COLLECTIONS)
   await write(PATHS[c].slice(1) + "index.html", inject(await shellFor(PATHS[c].slice(1) + "index.html"), {
-    active: PATHS[c], body: ui.LIST_HTML(c, lists[c]),
+    active: PATHS[c], body: ui.LIST_HTML(c, lists[c], (main.filters || {})[c] || ""),
     hashes: { ["list:" + c]: hash(JSON.stringify(lists[c])), main: hash(JSON.stringify(main)) },
   }));
 

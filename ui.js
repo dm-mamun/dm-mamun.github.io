@@ -139,13 +139,28 @@ export const SECTION = {
 export const tagsOf = items => [...new Set(items.flatMap(x => String(x.tags || "").split(",").map(t => t.trim()).filter(Boolean)))].sort();
 export const galleryHTML = items => `<div class="w"><div class="gal">${items.map(x => `<figure class="rv" data-s="${U(img(x.image, 1600))}" data-c="${e(x.title)}"><img loading="lazy" decoding="async" src="${U(img(x.image, 640))}" alt="${e(x.title)}">${x.title ? `<figcaption>${e(x.title)}</figcaption>` : ""}</figure>`).join("")}</div></div>`;
 
-export function LIST_HTML(c, items) {
+const splitTags = t => String(t || "").split(",").map(x => x.trim()).filter(Boolean);
+/** Tags for a list page's filter bar. sel = comma-separated tags chosen in the CMS (Site pages → Filter tags),
+ *  shown in that order and only if at least one item uses them. With nothing chosen: tags used by 2+ items. */
+export function filterTags(items, sel) {
+  const count = {};
+  items.forEach(x => new Set(splitTags(x.tags).map(t => t.toLowerCase())).forEach(t => count[t] = (count[t] || 0) + 1));
+  const name = {}; items.forEach(x => splitTags(x.tags).forEach(t => name[t.toLowerCase()] ??= t));
+  const chosen = splitTags(sel);
+  if (chosen.length) return [...new Set(chosen.map(t => t.toLowerCase()))].filter(k => count[k]).map(k => name[k]);
+  return Object.keys(count).filter(k => count[k] >= 2).sort().map(k => name[k]);
+}
+export const hasTag = (x, t) => !t || splitTags(x.tags).some(s => s.toLowerCase() === t.toLowerCase());
+export const filterBarHTML = (items, sel) => {
+  const tags = filterTags(items, sel);
+  return tags.length ? `<div class="fl" id="fl"><button class="on" data-t="">All (${items.length})</button>${tags.map(t => `<button data-t="${e(t)}">${e(t)} (${items.filter(x => hasTag(x, t)).length})</button>`).join("")}</div>` : "";
+};
+
+export function LIST_HTML(c, items, sel = "") {
   const m = META[c];
   const path = m.path.replace(/\/$/, "");
   if (c === "gallery") return header(m.title, m.sub, "", path) + (items.length ? galleryHTML(items) : empty("Nothing here yet."));
-  const tags = tagsOf(items);
-  return header(m.title, m.sub,
-    tags.length ? `<div class="fl rv" id="fl"><button class="on" data-t="">All (${items.length})</button>${tags.map(t => `<button data-t="${e(t)}">${e(t)}</button>`).join("")}</div>` : "", path)
+  return header(m.title, m.sub, `<div id="flw">${filterBarHTML(items, sel)}</div>`, path)
     + `<div class="w"><div class="pg" id="pg">${items.map(x => card(c, x)).join("")}</div>${items.length ? "" : `<p class="none">Nothing here yet.</p>`}</div>`;
 }
 
@@ -190,21 +205,27 @@ export function mainPage(active, kind) {
 export function listPage(active, c) {
   shell(active);
   const app = $("app");
-  swr("list:" + c, () => fetchList(c), (data, o = {}) => {
-    const items = data || (defaults[c] || []);
-    if (!o.pre) { app.innerHTML = LIST_HTML(c, items); reveal(); }
-    if (c === "gallery") { lightbox(); return; }
-    if (o.pre && !data) return;      // offline: leave the prerendered cards alone
-    const fl = $("fl"); if (!fl) return;
-    fl.onclick = ev => {
-      const b = ev.target.closest("button"); if (!b) return;
-      fl.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
-      const t = b.dataset.t;
-      $("pg").innerHTML = items.filter(x => !t || String(x.tags || "").split(",").map(s => s.trim()).includes(t)).map(x => card(c, x)).join("");
-      reveal();
-    };
+  let items = [], sel = "", mainSeen = false;
+  const fsel = d => ((d && d.filters) || {})[c] || "";
+  const bar = () => { const w = $("flw"); if (w) w.innerHTML = filterBarHTML(items, sel); };
+  app.addEventListener("click", ev => {
+    const b = ev.target.closest("#fl button"); if (!b) return;
+    $("fl").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    $("pg").innerHTML = items.filter(x => hasTag(x, b.dataset.t)).map(x => card(c, x)).join("");
+    reveal();
   });
-  swr("main", fetchMain, (d, o = {}) => { if (d && !o.pre) hydrate(d); });
+  swr("list:" + c, () => fetchList(c), (data, o = {}) => {
+    items = data || (defaults[c] || []);
+    if (!o.pre) { app.innerHTML = LIST_HTML(c, items, sel); reveal(); }
+    if (c === "gallery") lightbox();
+  });
+  swr("main", fetchMain, (d, o = {}) => {
+    if (!d) return;
+    if (!o.pre) hydrate(d);
+    const ns = fsel(d);
+    if (ns !== sel || (!o.pre && !mainSeen)) { sel = ns; if (items.length) bar(); }
+    mainSeen = true;
+  });
 }
 
 export function itemPage(active, c) {

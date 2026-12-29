@@ -160,6 +160,18 @@ collections:
               - { name: instagram, label: "Instagram URL", widget: string, required: false }
               - { name: youtube, label: "YouTube URL", widget: string, required: false }
               - { name: x, label: "X (Twitter) URL", widget: string, required: false }
+          - name: filters
+            label: "Filter tags (the tag buttons above each list)"
+            hint: "Comma separated, shown in this order. Only tags used by at least one item appear. Leave empty to show tags used by 2 or more items."
+            widget: object
+            required: false
+            collapsed: true
+            fields:
+              - { name: projects, label: "Projects page", widget: string, required: false }
+              - { name: research, label: "Research page", widget: string, required: false }
+              - { name: certificates, label: "Certificates page", widget: string, required: false }
+              - { name: posts, label: "Blog page", widget: string, required: false }
+              - { name: press, label: "Media page", widget: string, required: false }
           - name: stats
             label: "Highlight numbers"
             widget: list
