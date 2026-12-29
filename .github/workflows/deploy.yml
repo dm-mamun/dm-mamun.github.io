@@ -1,12 +1,5 @@
-name: Build and deploy
 
-# Prerenders the content in /content into static HTML, then publishes to GitHub Pages.
-#
-# ONE-TIME SETUP: repository -> Settings -> Pages -> "Build and deployment" ->
-# Source: "GitHub Actions". (Not "Deploy from a branch".)
-#
-# Runs on every push (the /admin/ CMS commits to the repo, so each save redeploys in about a minute)
-# and on demand from the Actions tab ("Run workflow").
+name: Build and deploy
 
 on:
   push:
@@ -25,24 +18,36 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
+
       - name: Prerender content
         run: node tools/prerender.mjs dist
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
-      - id: deployment
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
