@@ -6,8 +6,18 @@ import {
   swr, fetchMain, fetchList, getOne, send, initTheme, reveal, img
 } from "./lib.js";
 
-export const NAV = [["/", "Home"], ["/about/", "About"], ["/projects/", "Projects"], ["/research/", "Research"], ["/experience/", "Experience"], ["/blog/", "Blog"], ["/contact/", "Contact"]];
-export const MORE = [["/services/", "Services"], ["/certificates/", "Certificates"], ["/press/", "Media"], ["/gallery/", "Gallery"], ["/skills/", "Skills"], ["/achievements/", "Achievements"], ["/testimonials/", "Testimonials"]];
+// Menu: [path, label] = plain link; [label, [[path, label], ...]] = dropdown group.
+export const MENU = [
+  ["/", "Home"],
+  ["About", [["/about/", "About me"], ["/experience/", "Experience & Education"], ["/skills/", "Skills"], ["/services/", "Services"]]],
+  ["Work", [["/projects/", "Projects"], ["/research/", "Research"], ["/certificates/", "Certificates"]]],
+  ["Highlights", [["/achievements/", "Achievements"], ["/press/", "Media"], ["/gallery/", "Gallery"], ["/testimonials/", "Testimonials"]]],
+  ["/blog/", "Blog"],
+  ["/contact/", "Contact"]
+];
+const GROUPS = MENU.filter(x => Array.isArray(x[1]));
+export const NAV = MENU.filter(x => !Array.isArray(x[1]));
+export const MORE = GROUPS.flatMap(g => g[1]);
 export const NAME = "Md. Mamun Ahmed";
 const $ = id => document.getElementById(id);
 const arr = (d, k) => (d[k] || []).filter(Boolean);
@@ -20,9 +30,10 @@ export function navHTML(active, name = NAME) {
   return `<div class="w">
     <b class="brand"><a href="/" id="nm">${e(name)}</a></b>
     <nav class="nl" id="nl" aria-label="Main">
-      ${NAV.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}
-      <span class="dd"><button class="ddb" id="ddb" aria-expanded="false">More <i>▾</i></button>
-        <div class="ddm">${MORE.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}</div></span>
+      ${MENU.map(([a, b], i) => Array.isArray(b)
+        ? `<span class="dd${b.some(([p]) => p === active) ? " on" : ""}"><button class="ddb" aria-expanded="false" aria-controls="ddm${i}">${a} <i>▾</i></button>
+          <div class="ddm" id="ddm${i}">${b.map(([p, l]) => `<a href="${p}"${on(p)}>${l}</a>`).join("")}</div></span>`
+        : `<a href="${a}"${on(a)}>${b}</a>`).join("")}
     </nav>
     <button id="mb" aria-label="Menu" aria-expanded="false">☰</button>
     <button id="th" aria-label="Toggle theme">◐</button></div>`;
@@ -30,8 +41,7 @@ export function navHTML(active, name = NAME) {
 export function footHTML(p = {}, name = NAME) {
   return `<div class="w fg">
     <div><b>${e(name)}</b><p class="fb" id="fbio">${e(p.title || "Electrical & Electronic Engineer · Robotics, embedded systems and automation.")}</p><div class="soc" id="fsoc">${socHTML(p)}</div></div>
-    <div><h4>Explore</h4>${NAV.slice(1).map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>
-    <div><h4>More</h4>${MORE.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div></div>
+    ${GROUPS.map(([g, items]) => `<div><h4>${g}</h4>${items.map(([q, l]) => `<a href="${q}">${l}</a>`).join("")}</div>`).join("")}</div>
     <div class="fc">© ${new Date().getFullYear()} ${e(name)}. All rights reserved. · <a href="/contact/">Get in touch</a></div>`;
 }
 
@@ -41,10 +51,12 @@ export function shell(active) {
   if (!hdr.firstChild) hdr.innerHTML = navHTML(active);   // empty unless prerendered
   if (!ft.firstChild) ft.innerHTML = footHTML();
   initTheme($("th"));
-  const mb = $("mb"), ddb = $("ddb");
+  const mb = $("mb"), dds = [...hdr.querySelectorAll(".dd")];
+  const close = (except) => dds.forEach(d => { if (d !== except) { d.classList.remove("open"); d.querySelector(".ddb").setAttribute("aria-expanded", false); } });
   mb.onclick = () => { const o = hdr.classList.toggle("open"); mb.setAttribute("aria-expanded", o); };
-  ddb.onclick = ev => { ev.stopPropagation(); const o = ddb.parentElement.classList.toggle("open"); ddb.setAttribute("aria-expanded", o); };
-  document.addEventListener("click", ev => { if (!ev.target.closest(".dd")) document.querySelectorAll(".dd.open").forEach(d => { d.classList.remove("open"); ddb.setAttribute("aria-expanded", false); }); });
+  dds.forEach(d => { const b = d.querySelector(".ddb"); b.onclick = ev => { ev.stopPropagation(); close(d); const o = d.classList.toggle("open"); b.setAttribute("aria-expanded", o); }; });
+  document.addEventListener("click", ev => { if (!ev.target.closest(".dd")) close(); });
+  document.addEventListener("keydown", ev => { if (ev.key === "Escape") close(); });
   addEventListener("scroll", () => hdr.classList.toggle("sticky", scrollY > 8), { passive: true });
   const t = document.createElement("button"); t.id = "top"; t.setAttribute("aria-label", "Back to top"); t.textContent = "↑";
   t.onclick = () => scrollTo({ top: 0, behavior: "smooth" }); document.body.appendChild(t);
