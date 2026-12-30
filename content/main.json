@@ -172,40 +172,86 @@
   ],
   "achievements": [
     {
-      "text": "6th worldwide & Champion in Asia, Anatolian Rover Challenge 2026 (as Alumni Associate, GUBMRT)",
-      "date": "Aug 2026"
+      "category": "competitions",
+      "text": "6th worldwide & Champion in Asia, Anatolian Rover Challenge 2026",
+      "org": "Green University Mars Rover Team (GUBMRT), as Alumni Associate",
+      "date": "Aug 2026",
+      "metric": "6th",
+      "metricLabel": "World rank, ARC 2026 (Champion in Asia)"
     },
     {
-      "text": "Global Finalist, Anatolian Rover Challenge 2025, Ankara, Turkey",
+      "category": "competitions",
+      "text": "Global Finalist, Anatolian Rover Challenge 2025",
+      "org": "Ankara, Turkey",
       "date": "May 2025"
     },
     {
-      "text": "Mentored 12+ teams to rankings in national robotics competitions",
-      "date": "2025 – Present"
-    },
-    {
+      "category": "competitions",
       "text": "Competed in 15+ national robotics competitions with consistent top-tier placements",
-      "date": "2024 – 2026"
+      "date": "2024 – 2026",
+      "metric": "15+",
+      "metricLabel": "National competitions"
     },
     {
-      "text": "President, Green Robotics Society, Green University of Bangladesh",
-      "date": "Mar 2025 – May 2026"
+      "category": "leadership",
+      "text": "Co-founder & Management Lead",
+      "org": "Green University Mars Rover Team (GUBMRT)",
+      "date": "Jun 2024 – May 2026",
+      "detail": "Co-founded the university's first Mars Rover team; designed core electrical modules, secured university funding and managed schedules, budget, documentation and sponsorship."
     },
     {
-      "text": "Workshop Instructor (4 workshops): Basic Electronics & Robotics, Obstacle Avoiding Robot, Line Following Robot, PCB Design (EasyEDA) & Fabrication",
-      "date": "Sep 2025 – Apr 2026"
+      "category": "leadership",
+      "text": "President",
+      "org": "Green Robotics Society, Green University of Bangladesh",
+      "date": "Mar 2025 – May 2026",
+      "detail": "Led the society, organised workshops and competitions, and mentored student robotics teams."
     },
     {
-      "text": "Participant, UNESCO CogLabs Workshop, Dhaka, plus 10+ technical workshops (line follower, drones, IoT)",
-      "date": "2022 – 2026"
+      "category": "teaching",
+      "text": "Mentored 12+ teams to rankings in national robotics competitions",
+      "date": "2025 – Present",
+      "metric": "12+",
+      "metricLabel": "Teams mentored"
     },
     {
-      "text": "Departmental Head, Health & Services, Bangladesh Red Crescent Society, Osmaninagar Sub Unit",
-      "date": "Jul 2021 – Jun 2022"
+      "category": "teaching",
+      "text": "Workshop Instructor: 4 hands-on workshops",
+      "date": "Sep 2025 – Apr 2026",
+      "points": [
+        "Basic Electronics & Robotics",
+        "Obstacle Avoiding Robot",
+        "Line Following Robot",
+        "PCB Design (EasyEDA) & Fabrication"
+      ],
+      "metric": "4",
+      "metricLabel": "Workshops taught"
     },
     {
-      "text": "Youth Member, Bangladesh Red Crescent Society, Sylhet Unit",
+      "category": "cocurricular",
+      "text": "Participant, UNESCO CogLabs Workshop",
+      "org": "Dhaka"
+    },
+    {
+      "category": "cocurricular",
+      "text": "Participant in 10+ technical workshops",
+      "date": "2022 – 2026",
+      "points": [
+        "Line follower",
+        "Drones",
+        "IoT"
+      ]
+    },
+    {
+      "category": "volunteering",
+      "text": "Youth Member",
+      "org": "Bangladesh Red Crescent Society, Sylhet Unit",
       "date": "May 2021 – Present"
+    },
+    {
+      "category": "volunteering",
+      "text": "Departmental Head, Health & Services",
+      "org": "Bangladesh Red Crescent Society, Osmaninagar Sub Unit",
+      "date": "Jul 2021 – Jun 2022"
     }
   ],
   "testimonials": []

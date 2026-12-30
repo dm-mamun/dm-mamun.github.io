@@ -196,6 +196,25 @@ a.card{text-decoration:none;color:inherit}
 .ac .card{border:0;border-bottom:1px solid var(--bd);border-radius:0;background:none;box-shadow:none;padding:16px 0;display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:baseline}
 .ac .card:hover{background:var(--s)}
 .ac .card span:first-child{font-size:15.5px;max-width:74ch}
+/* achievements: highlight title block, section index, then a dated register per category */
+.ahl{margin:34px 0 0}
+.ahl .st dt{max-width:24ch}
+.aix{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 0}
+.aix .mono{color:var(--ac);margin-left:4px;font-size:12.5px}
+.asec{padding-top:0;margin-top:56px;scroll-margin-top:84px}
+.asec .sh2{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:0}
+.asec .sh2 small{font:400 13.5px/1.4 var(--sans);color:var(--mu)}
+.al{list-style:none;margin:0;padding:0}
+.ar{display:grid;grid-template-columns:168px 1fr;gap:22px;padding:18px 0;border-bottom:1px solid var(--bd2)}
+.ar .d{padding-top:3px}
+.ar h3{margin:0;font-size:16.5px;font-weight:600;line-height:1.45;max-width:66ch}
+.ar .o{color:var(--ac);font-size:14.5px;font-weight:500;margin-top:3px}
+.ar p{margin:7px 0 0;color:var(--mu);font-size:15px;max-width:66ch}
+.apt{margin:9px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.apt li{font:500 12.5px/1.35 var(--sans);color:var(--mu);border:1px solid var(--bd2);padding:4px 9px;border-radius:4px;background:var(--chip)}
+.alk{display:inline-block;margin-top:9px;font:500 13.5px/1 var(--mono);color:var(--ac)}
+.amore{display:flex;flex-wrap:wrap;gap:10px;margin:44px 0 0;padding-top:24px;border-top:1px solid var(--bd)}
+@media(max-width:640px){.ar{grid-template-columns:1fr;gap:6px}.asec{margin-top:44px}}
 .tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
 .tc{padding:26px}
 .tc p{margin:0 0 20px;color:var(--tx);font-size:15.5px}

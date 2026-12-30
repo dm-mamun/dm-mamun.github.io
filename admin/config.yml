@@ -236,10 +236,28 @@ collections:
             label: "Achievements"
             widget: list
             required: false
-            summary: "{{text}}"
+            summary: "{{category}} · {{text}}"
+            hint: "Grouped on the page by Section, in list order within each section. Put the strongest item first."
             fields:
-              - { name: text, label: "Achievement", widget: string }
+              - name: category
+                label: "Section"
+                widget: select
+                default: competitions
+                options:
+                  - { label: "Competitions & Awards", value: competitions }
+                  - { label: "Leadership", value: leadership }
+                  - { label: "Teaching & Mentoring", value: teaching }
+                  - { label: "Co-curricular & Training", value: cocurricular }
+                  - { label: "Volunteering & Community", value: volunteering }
+              - { name: text, label: "Title / result", widget: string, hint: "e.g. Champion, XYZ Robotics Olympiad 2025, or your role: President" }
+              - { name: org, label: "Organization / place", widget: string, required: false }
               - { name: date, label: "Date", widget: string, required: false }
+              - { name: detail, label: "One line of impact", widget: text, required: false }
+              - { name: points, label: "Sub-points (shown as tags)", widget: list, required: false }
+              - { name: link, label: "Evidence link (certificate, photo, news)", widget: string, required: false }
+              - { name: linkLabel, label: "Link text", widget: string, required: false, hint: "Defaults to Evidence" }
+              - { name: metric, label: "Highlight number (shows in the top strip)", widget: string, required: false, hint: "e.g. 6th, 15+. Keep to 3–4 highlighted items." }
+              - { name: metricLabel, label: "Highlight label", widget: string, required: false }
           - name: testimonials
             label: "Testimonials"
             widget: list

@@ -85,7 +85,15 @@ const empty = t => `<div class="w"><p class="none">${e(t)}</p></div>`;
 const skeleton = n => `<div class="pg">${Array.from({ length: n }, () => `<div class="card sk-c"><div class="sk-i"></div><div class="pb"><span class="sk-l"></span><span class="sk-l w60"></span></div></div>`).join("")}</div>`;
 
 // ================= pure page markup (shared with the prerenderer) =================
-const tl = (a, f) => `<div class="tl">${a.map(f).join("")}</div>`;
+// Achievement categories, in page order: [id (stored in content), heading, one-line description].
+export const ACAT = [
+  ["competitions", "Competitions & Awards", "International and national robotics contests"],
+  ["leadership", "Leadership", "Teams and societies I founded or led"],
+  ["teaching", "Teaching & Mentoring", "Workshops I ran and teams I coached"],
+  ["cocurricular", "Co-curricular & Training", "Workshops and programmes I took part in"],
+  ["volunteering", "Volunteering & Community", "Service outside engineering"]
+];
+const tl = (a, f) =>`<div class="tl">${a.map(f).join("")}</div>`;
 export const SECTION = {
   about: d => {
     const p = d.profile || {};
@@ -121,8 +129,32 @@ export const SECTION = {
   },
   achievements: d => {
     const a = arr(d, "achievements");
-    return header("Achievements & Activities", "Competitions, leadership and community work.", "", "/achievements") +
-      (a.length ? `<div class="w"><div class="ac">${a.map(x => `<div class="card rv"><span>${e(x.text)}</span><span class="d">${e(x.date)}</span></div>`).join("")}</div></div>` : empty("Nothing here yet."));
+    if (!a.length) return header("Achievements & Activities", "Competitions, leadership and community work.", "", "/achievements") + empty("Nothing here yet.");
+    // Group by category, in the fixed order of ACAT; items without a known category go to "Other activities".
+    const known = new Set(ACAT.map(c => c[0]));
+    const groups = [...ACAT, ["other", "Other activities", ""]]
+      .map(([id, label, blurb]) => [id, label, blurb, a.filter(x => (known.has(x.category) ? x.category : "other") === id)])
+      .filter(g => g[3].length);
+    const hl = a.filter(x => x.metric);
+    const row = x => `<li class="ar rv">
+        <span class="d">${e(x.date || "")}</span>
+        <div>
+          <h3>${e(x.text)}</h3>
+          ${x.org ? `<div class="o">${e(x.org)}</div>` : ""}
+          ${x.detail ? `<p>${e(x.detail)}</p>` : ""}
+          ${(x.points || []).filter(Boolean).length ? `<ul class="apt">${x.points.filter(Boolean).map(p => `<li>${e(p)}</li>`).join("")}</ul>` : ""}
+          ${x.link ? `<a class="alk" href="${U(x.link)}" target="_blank" rel="noopener">${e(x.linkLabel || "Evidence")} ↗</a>` : ""}
+        </div></li>`;
+    const more = [["/certificates/", "Certificates"], ["/gallery/", "Photo gallery"], ["/press/", "Media coverage"]].filter(([p]) => !HIDE.has(p));
+    return header("Achievements & Activities", "Competitions, leadership, teaching and community work, grouped by kind.", "", "/achievements") +
+      `<div class="w">
+        ${hl.length ? `<dl class="stats ahl">${hl.map(x => `<div class="st rv"><dt>${e(x.metricLabel || x.text)}</dt><dd>${e(x.metric)}</dd></div>`).join("")}</dl>` : ""}
+        ${groups.length > 1 ? `<nav class="aix rv" aria-label="Sections">${groups.map(([id, label, , it]) => `<a class="pill" href="#${id}">${e(label)} <span class="mono">${it.length}</span></a>`).join("")}</nav>` : ""}
+        ${groups.map(([id, label, blurb, it]) => `<section class="asec" id="${id}" aria-labelledby="${id}-h">
+          <h2 class="sh2" id="${id}-h">${e(label)}${blurb ? `<small>${e(blurb)}</small>` : ""}</h2>
+          <ol class="al">${it.map(row).join("")}</ol></section>`).join("")}
+        ${more.length ? `<p class="amore rv">${more.map(([p, l]) => `<a class="btn" href="${p}">${l}</a>`).join("")}</p>` : ""}
+      </div>`;
   },
   testimonials: d => {
     const t = arr(d, "testimonials");
