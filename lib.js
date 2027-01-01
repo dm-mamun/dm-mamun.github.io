@@ -179,7 +179,7 @@ export function detail(c, x, ctx = {}) {
    ${facts ? `<dl class="facts">${facts}</dl>` : ""}${chips(x.tags)}
    ${x.image ? `<img class="cov" src="${U(img(x.image, 1200))}" alt="${e(x.title)}" decoding="async">` : ""}
    <div class="md">${md(x.content)}</div>${galHTML}${btn ? `<div class="cta">${btn}</div>` : ""}${nav}</article>
-   ${rel.length ? `<section class="w"><div class="sh"><div><h2>Related ${META[c].label.toLowerCase()}</h2></div></div><div class="pg">${rel.map(r => card(c, r)).join("")}</div></section>` : ""}`;
+   ${rel.length ? `<section class="w"><div class="sh"><div><h2>Related <em>${META[c].label.toLowerCase()}</em></h2></div></div><div class="pg">${rel.map(r => card(c, r)).join("")}</div></section>` : ""}`;
 }
 
 // Small Markdown: headings, bold/italic, lists, quotes, code, links, images, YouTube

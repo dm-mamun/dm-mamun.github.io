@@ -33,9 +33,13 @@ if(m&&m[2]!=="item.html"){var id=m[2];if(id)location.replace("/"+m[1]+"/item.htm
 <main id="app"></main>
 <footer id="ft"></footer>
 <script type="module">
-import { shell } from "/ui.js";
+import { shell, traces } from "/ui.js";
 shell("");
-document.getElementById("app").innerHTML = '<div class="w ph"><h1>Page not found</h1><p class="sub">That page doesn\'t exist or has moved.</p><p><a class="btn p" href="/">Back to home</a> <a class="btn" href="/projects/">See projects</a></p></div>';
+document.getElementById("app").innerHTML = '<div class="bd bd-ph bd-404">' + traces(404, 1440, 520, 9) +
+  '<span class="big404" aria-hidden="true">404</span><div class="w ph"><p class="eyebrow">Error 404</p><h1>Signal <em>lost.</em></h1>' +
+  '<svg width="220" height="28" viewBox="0 0 220 28" aria-hidden="true" style="display:block;margin:4px 0 18px"><path d="M2 14h80l10-10h20" stroke="#e8903f" stroke-width="2" fill="none" stroke-linecap="round"/><path class="broken" d="M124 4h22"/><circle cx="160" cy="4" r="4" fill="none" stroke="#e8903f" stroke-width="2"/><path d="M164 4h10l10 10h34" stroke="#e8903f" stroke-opacity=".4" stroke-width="2" fill="none" stroke-linecap="round"/></svg>' +
+  '<p class="sub">This trace doesn\'t connect to anything. The page may have moved, or the link is broken.</p>' +
+  '<div class="cta"><a class="btn p" href="/">Back to home <span aria-hidden="true">→</span></a><a class="btn gl" href="/projects/">See projects</a></div></div></div>';
 </script>
 </body>
 </html>

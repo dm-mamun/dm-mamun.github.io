@@ -76,6 +76,10 @@ export function footHTML(p = {}, name = NAME) {
 
 export function shell(active) {
   initTheme();
+  // Enhancements: mark what is already on screen as revealed, then enable entrance effects.
+  const vh = innerHeight; document.querySelectorAll(".rv").forEach(el => { if (el.getBoundingClientRect().top < vh) el.classList.add("in"); });
+  document.documentElement.classList.add("fx");
+  import("/fx.js").then(m => m.init()).catch(() => { });
   const hdr = $("hdr"), ft = $("ft");
   if (!hdr.firstChild) hdr.innerHTML = navHTML(active);   // empty unless prerendered
   if (!ft.firstChild) ft.innerHTML = footHTML();
@@ -230,15 +234,15 @@ const initials = n => (n || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/
 export function HERO_HTML(d) {
   const p = d.profile || {}, stats = d.stats ?? SEED.stats, focus = (p.focus || []).filter(Boolean);
   const first = String(p.name || "").trim().split(/\s+/)[1] || "me";
-  return `<div class="bd bd-hero">${traces(20260)}
+  return `<div class="bd bd-hero">${traces(20260)}<div class="hi-tr" aria-hidden="true">${traces(20260)}</div>
     <header class="hero w"><div class="hi">
     <p class="hand hello">hey, welcome to my lab!</p>
     <h1>${ital(p.name)}</h1><p class="t">${e(p.title)}</p>
     <p class="bio">${e(p.bio)}</p>
     ${focus.length ? `<ul class="focus" aria-label="Areas of expertise">${focus.map(f => `<li>${e(f)}</li>`).join("")}</ul>` : ""}
-    <div class="cta"><a class="btn p" href="/projects/">See what I’ve built <span aria-hidden="true">→</span></a>${p.cv ? `<a class="btn gl" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}<a class="btn gl" href="/contact/">Say hello</a></div>
+    <div class="cta"><a class="btn p" href="/projects/">See what I’ve built <span aria-hidden="true">→</span></a>${p.cv ? `<a class="tlink" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV <span aria-hidden="true">↓</span></a>` : ""}</div>
     <p class="loc">${[p.location, p.availability].filter(Boolean).map(x => `<span>${e(x)}</span>`).join("")}</p></div>
-    <figure class="hp"><div class="chipf">${p.photo ? `<img src="${U(img(p.photo, 600))}" alt="Portrait of ${e(p.name)}" width="300" height="300" fetchpriority="high" decoding="async">` : `<div class="ini">${e(initials(p.name))}</div>`}</div>
+    <figure class="hp"><div class="tilt"><div class="chipf">${p.photo ? `<img src="${U(img(p.photo, 600))}" alt="Portrait of ${e(p.name)}" width="300" height="300" fetchpriority="high" decoding="async">` : `<div class="ini">${e(initials(p.name))}</div>`}</div></div>
     <figcaption><span>U1</span><span>${e(p.name)}</span><span>${e(p.title || "")}</span></figcaption>
     <span class="hand note" aria-hidden="true">that’s ${e(first.toLowerCase() === "me" ? "me" : "me, " + first)}!</span></figure></header></div>
     ${stats.length ? `<div class="w sw"><dl class="stats">${stats.map(s => `<div class="st rv"><dd>${e(s.value)}</dd><dt>${e(s.label)}</dt></div>`).join("")}</dl></div>` : ""}
@@ -262,10 +266,10 @@ export function TAIL_HTML(d) {
   const p = d.profile || {}, ex = arr(d, "experience").slice(0, 4), sk = arr(d, "skills").filter(x => !/^professional$/i.test(x.group)).slice(0, 6);
   return `${ex.length || sk.length ? `<section class="w"><div class="two hx">
       ${ex.length ? `<div>${head("Experience", "Where I’ve worked", "", `<a class="btn" href="/experience/">Full history <span aria-hidden="true">→</span></a>`)}${tl(ex, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.role)}</h3><div class="o">${e(x.org)}</div></div>`)}</div>` : ""}
-      ${sk.length ? `<div>${head("Toolbox", "What I work with", "", `<a class="btn" href="/skills/">All skills <span aria-hidden="true">→</span></a>`)}<dl class="skl">${sk.map(x => `<div class="rv"><dt>${e(x.group)}</dt><dd>${e(String(x.items).split(",").map(t => t.trim()).filter(Boolean).join(", "))}</dd></div>`).join("")}</dl></div>` : ""}
+      ${sk.length ? `<div>${head("Toolbox", "What I work with", "", `<a class="btn" href="/skills/">All skills <span aria-hidden="true">→</span></a>`)}<dl class="skl">${sk.map(x => `<div class="rv"><dt>${e(x.group)}</dt><dd>${chips(x.items)}</dd></div>`).join("")}</dl></div>` : ""}
     </div></section>` : ""}
     <section class="w"><div class="band rv">${traces(404, 1200, 360, 6)}<div><p class="hand">got a board on the bench?</p><h2>Let’s build something <em>that moves.</em></h2><p class="sub">I’m ${e((p.availability || "open to opportunities").toLowerCase())}: embedded and robotics roles, research collaboration and technical training.</p></div>
-      <div class="cta"><a class="btn p" href="/contact/">Contact me</a>${p.email ? `<a class="btn" href="mailto:${e(p.email)}">${e(p.email)}</a>` : ""}</div></div></section>`;
+      <div class="cta"><a class="btn p" href="/contact/">Contact me</a>${p.email ? `<a class="btn" href="mailto:${e(p.email)}">${e(p.email)}</a><button class="btn cpy" type="button" data-copy="${e(p.email)}">Copy</button>` : ""}</div></div></section>`;
 }
 /** Previous / next / related items for internal linking on a detail page. */
 export function ctxFor(c, list, x) {

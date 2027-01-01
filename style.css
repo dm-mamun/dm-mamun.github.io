@@ -419,3 +419,58 @@ footer:before{content:"";position:absolute;left:-1px;right:-1px;top:calc(clamp(3
   html{scroll-behavior:auto}
   .trc .sg{display:none}
 }
+
+/* ================= interaction layer (needs html.fx, set by ui.js) ================= */
+/* scroll reveal: only when JS is running, so content never stays hidden */
+.fx .rv{transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+.fx .rv:not(.in){opacity:0;transform:translateY(22px)}
+.fx .pg>.rv:nth-child(3n+2){transition-delay:.08s}.fx .pg>.rv:nth-child(3n+3){transition-delay:.16s}
+.fx .stats>.rv:nth-child(2){transition-delay:.06s}.fx .stats>.rv:nth-child(3){transition-delay:.12s}.fx .stats>.rv:nth-child(4){transition-delay:.18s}
+.fx .st.rv.in:hover{transform:translateY(-4px)}
+
+/* hero: secondary action as a quiet text link */
+.cta .tlink{align-self:center;color:var(--on-mu);text-decoration:none;font:500 14.5px/1 var(--sans);padding:12px 6px;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.cta .tlink:hover{color:var(--on);border-color:var(--cu)}
+
+/* traces brighten around the cursor (identical copy of the board, masked to a circle) */
+.hi-tr{position:absolute;inset:0;z-index:-1;pointer-events:none;
+  -webkit-mask-image:radial-gradient(200px circle at var(--mx,-999px) var(--my,-999px),#000 0,rgba(0,0,0,.5) 45%,transparent 100%);
+  mask-image:radial-gradient(200px circle at var(--mx,-999px) var(--my,-999px),#000 0,rgba(0,0,0,.5) 45%,transparent 100%)}
+.hi-tr .trc{-webkit-mask-image:none;mask-image:none}
+.hi-tr .tr path{stroke:rgba(255,186,120,.85);stroke-width:1.8;filter:drop-shadow(0 0 4px rgba(232,144,63,.8))}
+.hi-tr .pd circle{stroke:#ffc189;fill:#2a1a0c}
+.hi-tr .sg{display:none}
+.bd-hero.zap .hi-tr{-webkit-mask-image:none;mask-image:none;animation:zap 1s ease-out forwards}
+@keyframes zap{from{opacity:1}to{opacity:0}}
+
+/* portrait chip tilts toward the cursor; click to zap */
+.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;transform-style:preserve-3d;cursor:pointer}
+.tilt:active .chipf{filter:brightness(1.15)}
+
+/* cards: equal rhythm */
+.pb h3,.pb h2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.pb .mt{min-height:24px}
+
+/* skills rows with chips */
+.skl>div{align-items:start}
+.skl dt{padding-top:3px}
+.skl dd .chips{gap:6px}
+
+/* copy email */
+.cpy{display:none}
+.fx .cpy{display:inline-flex}
+.band .cpy.ok{border-color:var(--led)!important;color:var(--led)!important}
+
+/* reading progress */
+#prog{position:fixed;left:0;top:0;right:0;height:3px;background:linear-gradient(90deg,var(--cu),#ffc189);transform-origin:0 50%;transform:scaleX(0);z-index:40;opacity:0;transition:opacity .3s;box-shadow:0 0 12px rgba(232,144,63,.7)}
+
+/* hover ring for links/buttons using a fine pointer */
+@media(hover:hover){.pill:hover,.back:hover,.fl button:hover{box-shadow:0 0 0 4px var(--ac-s)}}
+
+/* 404 */
+.bd-404 .ph{padding-bottom:clamp(120px,14vw,180px)}
+.big404{position:absolute;right:28px;bottom:clamp(40px,6vw,70px);font:italic 400 clamp(140px,22vw,300px)/1 var(--serif);color:rgba(232,144,63,.12);pointer-events:none;user-select:none}
+.broken{stroke:var(--cu);stroke-width:2;fill:none;stroke-linecap:round;stroke-dasharray:4 7;animation:blink 1.4s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+
+@media(prefers-reduced-motion:reduce){.fx .rv:not(.in){opacity:1;transform:none}.hi-tr{display:none}.tilt{transform:none}}
