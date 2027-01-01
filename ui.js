@@ -31,6 +31,26 @@ const arr = (d, k) => (d[k] || []).filter(Boolean);
 const SOCIAL = [["github", "GitHub"], ["linkedin", "LinkedIn"], ["facebook", "Facebook"], ["instagram", "Instagram"], ["youtube", "YouTube"], ["x", "X"]];
 export const socHTML = p => SOCIAL.filter(([k]) => p[k]).map(([k, l]) => `<a class="pill" href="${U(p[k])}" target="_blank" rel="noopener">${l}</a>`).join("");
 
+
+/** Wrap the last word of a heading in <em> (the italic copper accent). Input is plain text. */
+export const ital = t => { const w = String(t || "").trim().split(/\s+/); const l = w.pop(); return (w.length ? e(w.join(" ")) + " " : "") + `<em>${e(l)}</em>`; };
+/** Animated copper traces for the dark bands. Pure + seeded, so the prerenderer emits identical markup. */
+export function traces(seed = 7, W = 1440, H = 620, n = 11) {
+  let a = seed >>> 0; const r = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let paths = "", sig = "", pads = "";
+  for (let i = 0; i < n; i++) {
+    let x = -20, y = Math.round(30 + (H - 60) * (i + r() * .7) / n), d = `M${x} ${y}`;
+    while (x < W + 20) {
+      x += 60 + Math.round(r() * 140); d += ` H${x}`;
+      if (r() > .4) { const dy = [-40, -28, 28, 40][Math.floor(r() * 4)]; if (y + dy > 20 && y + dy < H - 20) { x += Math.abs(dy); y += dy; d += ` L${x} ${y}`; } }
+      if (r() > .72) pads += `<circle cx="${x}" cy="${y}" r="4"/>`;
+    }
+    paths += `<path d="${d}"/>`;
+    if (r() > .35) sig += `<path class="sg" d="${d}" style="--d:${(7 + r() * 9).toFixed(1)}s;--o:-${(r() * 9).toFixed(1)}s"/>`;
+  }
+  return `<svg class="trc" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g class="tr">${paths}</g><g class="pd">${pads}</g><g>${sig}</g></svg>`;
+}
+
 // ---------- shell (pure markup + wiring) ----------
 export function navHTML(active, name = NAME) {
   const on = p => p === active ? ' class="on" aria-current="page"' : "";
@@ -79,7 +99,7 @@ function hydrate(d) {
   $("fsoc").innerHTML = socHTML(p);
 }
 export function header(t, s, extra = "", path = "") {
-  return `<div class="w ph">${path ? `<p class="eyebrow rv">${e(path)}</p>` : ""}<h1 class="rv">${e(t)}</h1><p class="sub rv">${e(s)}</p>${extra}</div>`;
+  return `<div class="bd bd-ph">${traces(t.length * 97 + 3, 1440, 420, 8)}<div class="w ph">${path ? `<p class="eyebrow rv">${e(path)}</p>` : ""}<h1 class="rv">${ital(t)}</h1><p class="sub rv">${e(s)}</p>${extra}</div></div>`;
 }
 const empty = t => `<div class="w"><p class="none">${e(t)}</p></div>`;
 const skeleton = n => `<div class="pg">${Array.from({ length: n }, () => `<div class="card sk-c"><div class="sk-i"></div><div class="pb"><span class="sk-l"></span><span class="sk-l w60"></span></div></div>`).join("")}</div>`;
@@ -209,26 +229,31 @@ export const PREVIEWS = [["projects", 0], ["research", 3], ["posts", 3]];
 const initials = n => (n || "?").split(/\s+/).filter(w => /\w/.test(w) && !/\.$/.test(w)).slice(0, 2).map(w => w[0]).join("");
 export function HERO_HTML(d) {
   const p = d.profile || {}, stats = d.stats ?? SEED.stats, focus = (p.focus || []).filter(Boolean);
-  return `<header class="hero w"><div class="rv in">
-    <h1>${e(p.name)}</h1><p class="t">${e(p.title)}</p>
-    ${focus.length ? `<ul class="focus" aria-label="Areas of expertise">${focus.map(f => `<li>${e(f)}</li>`).join("")}</ul>` : ""}
+  const first = String(p.name || "").trim().split(/\s+/)[1] || "me";
+  return `<div class="bd bd-hero">${traces(20260)}
+    <header class="hero w"><div class="hi">
+    <p class="hand hello">hey, welcome to my lab!</p>
+    <h1>${ital(p.name)}</h1><p class="t">${e(p.title)}</p>
     <p class="bio">${e(p.bio)}</p>
-    <div class="cta"><a class="btn p" href="/projects/">View projects</a>${p.cv ? `<a class="btn" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV (PDF)</a>` : ""}<a class="btn" href="/contact/">Contact me</a></div>
+    ${focus.length ? `<ul class="focus" aria-label="Areas of expertise">${focus.map(f => `<li>${e(f)}</li>`).join("")}</ul>` : ""}
+    <div class="cta"><a class="btn p" href="/projects/">See what I’ve built <span aria-hidden="true">→</span></a>${p.cv ? `<a class="btn gl" href="${CVU(p.cv)}" target="_blank" rel="noopener">Download CV</a>` : ""}<a class="btn gl" href="/contact/">Say hello</a></div>
     <p class="loc">${[p.location, p.availability].filter(Boolean).map(x => `<span>${e(x)}</span>`).join("")}</p></div>
-    <figure class="hp rv in">${p.photo ? `<img src="${U(img(p.photo, 600))}" alt="Portrait of ${e(p.name)}" width="300" height="300" fetchpriority="high" decoding="async">` : `<div class="ini">${e(initials(p.name))}</div>`}
-    <figcaption><span>${e(p.name)}</span><span>${e(p.title || "")}</span></figcaption></figure></header>
-    ${stats.length ? `<div class="w"><dl class="stats">${stats.map(s => `<div class="st rv"><dt>${e(s.label)}</dt><dd>${e(s.value)}</dd></div>`).join("")}</dl></div>` : ""}
-    ${p.now ? `<div class="w"><div class="now rv"><b>Currently</b><span>${e(p.now)}</span></div></div>` : ""}`;
+    <figure class="hp"><div class="chipf">${p.photo ? `<img src="${U(img(p.photo, 600))}" alt="Portrait of ${e(p.name)}" width="300" height="300" fetchpriority="high" decoding="async">` : `<div class="ini">${e(initials(p.name))}</div>`}</div>
+    <figcaption><span>U1</span><span>${e(p.name)}</span><span>${e(p.title || "")}</span></figcaption>
+    <span class="hand note" aria-hidden="true">that’s ${e(first.toLowerCase() === "me" ? "me" : "me, " + first)}!</span></figure></header></div>
+    ${stats.length ? `<div class="w sw"><dl class="stats">${stats.map(s => `<div class="st rv"><dd>${e(s.value)}</dd><dt>${e(s.label)}</dt></div>`).join("")}</dl></div>` : ""}
+    ${p.now ? `<div class="w"><div class="now rv"><b><i aria-hidden="true"></i>Right now</b><span>${e(p.now)}</span></div></div>` : ""}`;
 }
 /** Projects flagged "featured" in the CMS come first; otherwise the newest. */
 export const featured = (items, n = 3) => { const f = items.filter(x => x.featured); return (f.length ? f : items).slice(0, n); };
-const HOME_HEAD = { projects: ["Featured projects", "Selected engineering work: what the problem was, what I built and what came out of it."], research: ["Research", "Status is shown on every entry: published, in preparation or ongoing."], posts: ["Technical notes", "Write-ups from the bench."] };
+const HOME_HEAD = { projects: ["Selected work", "Things I’ve built", "Rovers, drones and boards that left the bench: the problem, what I built and how it turned out."], research: ["Research", "Questions I’m chasing", "Every entry shows its status: published, in preparation or ongoing."], posts: ["Notes", "Notes from the bench", "Write-ups on firmware, boards and the bugs in between."] };
+const head = (ey, t, s, link = "") => `<div class="sh rv"><div><p class="eyebrow">${e(ey)}</p><h2>${ital(t)}</h2>${s ? `<p class="sub">${e(s)}</p>` : ""}</div>${link}</div>`;
 export function PREVIEW_HTML(lists) {
   return PREVIEWS.map(([c], i) => {
     let items = lists[i] || []; if (c === "projects") items = featured(items, 3);
     if (!items.length) return "";
-    const m = META[c], [t, s] = HOME_HEAD[c];
-    return `<section class="w"><div class="sh rv"><div><h2>${t}</h2><p class="sub">${s}</p></div><a class="btn" href="${m.path}">All ${m.label.toLowerCase()}</a></div>
+    const m = META[c], [ey, t, s] = HOME_HEAD[c];
+    return `<section class="w">${head(ey, t, s, `<a class="btn" href="${m.path}">All ${m.label.toLowerCase()} <span aria-hidden="true">→</span></a>`)}
       <div class="pg${c === "projects" ? " pg3" : ""}">${items.map(x => card(c, x)).join("")}</div></section>`;
   }).join("");
 }
@@ -236,10 +261,10 @@ export function PREVIEW_HTML(lists) {
 export function TAIL_HTML(d) {
   const p = d.profile || {}, ex = arr(d, "experience").slice(0, 4), sk = arr(d, "skills").filter(x => !/^professional$/i.test(x.group)).slice(0, 6);
   return `${ex.length || sk.length ? `<section class="w"><div class="two hx">
-      ${ex.length ? `<div><div class="sh rv"><div><h2>Experience</h2></div><a class="btn" href="/experience/">Full history</a></div>${tl(ex, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.role)}</h3><div class="o">${e(x.org)}</div></div>`)}</div>` : ""}
-      ${sk.length ? `<div><div class="sh rv"><div><h2>Technical skills</h2></div><a class="btn" href="/skills/">All skills</a></div><dl class="skl">${sk.map(x => `<div class="rv"><dt>${e(x.group)}</dt><dd>${e(String(x.items).split(",").map(t => t.trim()).filter(Boolean).join(", "))}</dd></div>`).join("")}</dl></div>` : ""}
+      ${ex.length ? `<div>${head("Experience", "Where I’ve worked", "", `<a class="btn" href="/experience/">Full history <span aria-hidden="true">→</span></a>`)}${tl(ex, x => `<div class="ti rv"><span class="d">${e(x.date)}</span><h3>${e(x.role)}</h3><div class="o">${e(x.org)}</div></div>`)}</div>` : ""}
+      ${sk.length ? `<div>${head("Toolbox", "What I work with", "", `<a class="btn" href="/skills/">All skills <span aria-hidden="true">→</span></a>`)}<dl class="skl">${sk.map(x => `<div class="rv"><dt>${e(x.group)}</dt><dd>${e(String(x.items).split(",").map(t => t.trim()).filter(Boolean).join(", "))}</dd></div>`).join("")}</dl></div>` : ""}
     </div></section>` : ""}
-    <section class="w"><div class="band rv"><div><h2>Working on embedded hardware, robotics or automation?</h2><p class="sub">I’m ${e((p.availability || "open to opportunities").toLowerCase())}: engineering roles, research collaboration and technical training.</p></div>
+    <section class="w"><div class="band rv">${traces(404, 1200, 360, 6)}<div><p class="hand">got a board on the bench?</p><h2>Let’s build something <em>that moves.</em></h2><p class="sub">I’m ${e((p.availability || "open to opportunities").toLowerCase())}: embedded and robotics roles, research collaboration and technical training.</p></div>
       <div class="cta"><a class="btn p" href="/contact/">Contact me</a>${p.email ? `<a class="btn" href="mailto:${e(p.email)}">${e(p.email)}</a>` : ""}</div></div></section>`;
 }
 /** Previous / next / related items for internal linking on a detail page. */

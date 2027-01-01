@@ -138,15 +138,15 @@ export function coverSVG(title) {
       const run = 26 + Math.round(r() * 52); x += run; d += ` H${x}`;
       if (r() > .35 && x < W - 30) { const dy = pick([-24, -16, 16, 24]); x += Math.abs(dy); y += dy; d += ` L${x} ${y}`; }
     }
-    traces += `<path d="${d}" fill="none" stroke="var(--ac)" stroke-width="1.25" stroke-opacity="${(.3 + r() * .45).toFixed(2)}" stroke-linejoin="round"/>`;
-    if (r() > .3) { const px = 40 + Math.round(r() * (W - 80)); pads += `<circle cx="${px}" cy="${y}" r="4.5" fill="none" stroke="var(--ac)" stroke-width="1.25"/><circle cx="${px}" cy="${y}" r="1.6" fill="var(--ac)"/>`; }
+    traces += `<path d="${d}" fill="none" stroke="var(--cu)" stroke-width="1.6" stroke-opacity="${(.35 + r() * .5).toFixed(2)}" stroke-linejoin="round"/>`;
+    if (r() > .3) { const px = 40 + Math.round(r() * (W - 80)); pads += `<circle cx="${px}" cy="${y}" r="5" fill="var(--pcb)" stroke="var(--cu)" stroke-width="1.6"/><circle cx="${px}" cy="${y}" r="1.8" fill="var(--cu)"/>`; }
   }
   const ini = e(String(title || "?").trim()[0] || "?").toUpperCase();
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true" style="background:var(--s2)">
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img" aria-hidden="true" style="background:var(--pcb)">
     <defs><pattern id="${gid}" width="16" height="16" patternUnits="userSpaceOnUse">
-      <path d="M16 0H0V16" fill="none" stroke="var(--bd)" stroke-width="1"/></pattern></defs>
+      <circle cx="8" cy="8" r=".9" fill="rgba(255,255,255,.09)"/></pattern></defs>
     <rect width="${W}" height="${H}" fill="url(#${gid})"/>${traces}${pads}
-    <text x="${W - 16}" y="${H - 14}" text-anchor="end" font-family="ui-monospace,monospace" font-size="54" font-weight="700" fill="var(--ac)" fill-opacity=".16">${ini}</text>
+    <text x="${W - 16}" y="${H - 14}" text-anchor="end" font-family="'Instrument Serif',Georgia,serif" font-style="italic" font-size="84" fill="var(--cu)" fill-opacity=".28">${ini}</text>
   </svg>`;
 }
 
@@ -158,7 +158,7 @@ export function card(c, x, lvl = 3) {
   const meta = [x.date, ...sub(c, x)].filter(Boolean).join(" · ");
   const open = href ? `a href="${href}"${c === "press" ? ' target="_blank" rel="noopener"' : ""}` : "div";
   const top = (c === "research" ? statusBadge(x.status) : "") + (meta ? `<span class="d">${e(meta)}</span>` : "");
-  return `<${open} class="card pc rv">${pic}<div class="pb">${top ? `<div class="mt">${top}</div>` : ""}<h${lvl}>${e(x.title)}</h${lvl}><p>${e(x.desc)}</p>${chips(x.tags)}</div></${href ? "a" : "div"}>`;
+  return `<${open} class="card pc rv">${pic}<div class="pb">${top ? `<div class="mt">${top}</div>` : ""}<h${lvl}>${e(x.title)}</h${lvl}><p>${e(x.desc)}</p>${chips(x.tags)}${href ? `<span class="go" aria-hidden="true">${c === "press" ? "Read article ↗" : "View details →"}</span>` : ""}</div></${href ? "a" : "div"}>`;
 }
 
 const LBL = { projects: ["Project / demo", "Source code"], research: ["Read paper", "Download PDF"], certificates: ["Verify credential"], press: ["Read article"] };
